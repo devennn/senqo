@@ -37,6 +37,9 @@ export function AgentConfigFormKnowledgeBlock({
   wsPath,
   ...lists
 }: Props) {
+  // Context and asset groups are flat items on the Knowledge page, so their
+  // "view" links land on the library; templates/handoff keep their group editors.
+  const libraryHref = wsPath("/knowledge");
   return (
     <AgentConfigKnowledgeCapabilityFields
       {...lists}
@@ -49,8 +52,8 @@ export function AgentConfigFormKnowledgeBlock({
         Array.isArray(agent.handoff_topic_groups) ? agent.handoff_topic_groups : [],
       )}
       templatesTabHref={knowledgeTabHref(wsPath, "templates")}
-      contextTabHref={knowledgeTabHref(wsPath, "context")}
-      assetsTabHref={knowledgeTabHref(wsPath, "assets")}
+      contextTabHref={libraryHref}
+      assetsTabHref={libraryHref}
       handoffTabHref={knowledgeTabHref(wsPath, "handoff")}
       toolsTabHref={agentTabHref(wsPath, agent.id, "tools")}
       workspaceContextDirty={sectionDirty.workspaceContext}

@@ -101,6 +101,7 @@ import {
   CONTEXT_TITLE_MAX_LEN,
   CONTEXT_BODY_MAX_LEN,
 } from "../repositories/workspace-context-groups.js";
+import { listWorkspaceKnowledgeItems, getWorkspaceKnowledgeItem } from "../repositories/knowledge-items.js";
 import {
   listWorkspaceCustomTools,
   getWorkspaceCustomToolById,
@@ -460,8 +461,10 @@ const updateAgentSchema = z.object({
   autoAssignConversationLabels: z.boolean().optional().default(true),
   responseTemplateGroups: z.array(z.string().uuid()).max(40).optional(),
   handoffTopicGroups: z.array(z.string().uuid()).max(40).optional(),
-  contextGroups: z.array(z.string().uuid()).max(40).optional(),
-  assetGroups: z.array(z.string().uuid()).max(40).optional(),
+  // Context/asset groups are invisible per-item containers on the flat Knowledge page,
+  // so an agent may attach hundreds of individual facts or files.
+  contextGroups: z.array(z.string().uuid()).max(500).optional(),
+  assetGroups: z.array(z.string().uuid()).max(500).optional(),
   handoffNotifyUserIds: z.array(z.string().uuid()).max(40).optional(),
 });
 
@@ -892,6 +895,34 @@ app.get("/workspace-context-groups", async (c) => {
   const workspaceId = c.get("workspaceId");
   const groups = await listWorkspaceContextGroupSummaries(workspaceId);
   return c.json({ groups });
+});
+
+/** Flattened knowledge for the Drive-style Knowledge page: every entry and asset is one item. */
+app.get("/knowledge-items", async (c) => {
+  const workspaceId = c.get("workspaceId");
+  const query = (c.req.query("q") ?? "").slice(0, 200);
+  const needsAttentionOnly = c.req.query("needsAttention") === "1";
+  const sendableOnly = c.req.query("sendable") === "1";
+  const pageRaw = Number.parseInt(c.req.query("page") ?? "1", 10);
+  const pageSizeRaw = Number.parseInt(c.req.query("pageSize") ?? "35", 10);
+  const page = Number.isFinite(pageRaw) && pageRaw > 0 ? pageRaw : 1;
+  const pageSize = Number.isFinite(pageSizeRaw) ? Math.min(Math.max(pageSizeRaw, 1), 100) : 35;
+
+  const result = await listWorkspaceKnowledgeItems(workspaceId, {
+    query,
+    needsAttentionOnly,
+    sendableOnly,
+    page,
+    pageSize,
+  });
+  return c.json(result);
+});
+
+app.get("/knowledge-items/:itemId", async (c) => {
+  const workspaceId = c.get("workspaceId");
+  const item = await getWorkspaceKnowledgeItem(workspaceId, c.req.param("itemId"));
+  if (!item.fact && !item.file) return c.json({ error: "not_found" }, 404);
+  return c.json(item);
 });
 
 const knowledgeRefLinksBody = z.object({

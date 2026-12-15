@@ -15,7 +15,8 @@ import type {
 const scope = "WorkspaceContextGroupsRepository";
 
 export const CONTEXT_GROUP_NAME_MAX_LEN = 120;
-export const CONTEXT_GROUPS_MAX_WORKSPACE = 40;
+/** Groups are invisible per-item containers on the flat Knowledge page, so the cap is high. */
+export const CONTEXT_GROUPS_MAX_WORKSPACE = 500;
 export const CONTEXT_ENTRIES_MAX_PER_GROUP = 50;
 export const CONTEXT_TITLE_MAX_LEN = 200;
 export const CONTEXT_BODY_MAX_LEN = 8000;

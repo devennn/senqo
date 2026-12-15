@@ -1,0 +1,301 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ApiError, api } from "@/lib/api";
+import {
+  KNOWLEDGE_ITEMS_UI_PAGE_SIZE,
+  mapKnowledgeItemsResponse,
+  type KnowledgeItem,
+  type KnowledgeItemsResponse,
+} from "@/lib/knowledge-items";
+import { useWorkspace } from "@/context/workspace";
+import type { AgentConfigRecord } from "@/types/repositories";
+
+export type KnowledgeActionResult = { ok: boolean; error?: string };
+
+function actionError(err: unknown): string {
+  if (err instanceof ApiError && err.message.trim().length > 0 && err.message !== "Unauthorized") {
+    return err.message;
+  }
+  return "Unexpected error. Please check logs.";
+}
+
+const SEARCH_DEBOUNCE_MS = 300;
+
+export type KnowledgeItemsActions = {
+  addFact(input: { name: string; body: string }): Promise<KnowledgeActionResult>;
+  updateFact(item: KnowledgeItem, name: string, body: string): Promise<KnowledgeActionResult>;
+  deleteFact(item: KnowledgeItem): Promise<KnowledgeActionResult>;
+  updateFileDescription(item: KnowledgeItem, description: string): Promise<KnowledgeActionResult>;
+  deleteFile(item: KnowledgeItem): Promise<KnowledgeActionResult>;
+  createDocGroup(): Promise<{ ok: true; groupId: string } | { ok: false; error: string }>;
+  finalizeDocGroup(groupId: string): Promise<void>;
+  discardDocGroup(groupId: string): Promise<void>;
+};
+
+type UseKnowledgeItemsOptions = {
+  query: string;
+  needsAttentionOnly: boolean;
+  sendableOnly: boolean;
+  page: number;
+  agents: AgentConfigRecord[];
+};
+
+/**
+ * Loads one server-filtered, server-paginated page of flattened knowledge items and
+ * exposes create/edit/delete actions. Facts are context entries (new ones in singleton
+ * groups), files are assets; the underlying group endpoints keep agent attach and
+ * citations working.
+ */
+export function useKnowledgeItems(options: UseKnowledgeItemsOptions): {
+  items: KnowledgeItem[];
+  total: number;
+  attentionTotal: number;
+  loading: boolean;
+  reload: () => Promise<void>;
+  actions: KnowledgeItemsActions;
+  loadItem: (itemId: string) => Promise<KnowledgeItem | null>;
+} {
+  const { query, needsAttentionOnly, sendableOnly, page, agents } = options;
+  const { workspaceId } = useWorkspace();
+  const [response, setResponse] = useState<KnowledgeItemsResponse>({ items: [], total: 0, attentionTotal: 0 });
+  const [loading, setLoading] = useState(true);
+
+  // Search waits for a pause in typing before hitting the backend.
+  const [debouncedQuery, setDebouncedQuery] = useState(query);
+  useEffect(() => {
+    const timerId = window.setTimeout(() => setDebouncedQuery(query), SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timerId);
+  }, [query]);
+
+  const fetchItems = useCallback(
+    async (fetchOptions?: { silent?: boolean }) => {
+      if (!workspaceId) return;
+      if (!fetchOptions?.silent) setLoading(true);
+      try {
+        const params = new URLSearchParams();
+        if (debouncedQuery.trim() !== "") params.set("q", debouncedQuery.trim());
+        if (needsAttentionOnly) params.set("needsAttention", "1");
+        if (sendableOnly) params.set("sendable", "1");
+        params.set("page", String(page));
+        params.set("pageSize", String(KNOWLEDGE_ITEMS_UI_PAGE_SIZE));
+        const data = await api.get<KnowledgeItemsResponse>(
+          `/api/user/knowledge-items?${params.toString()}`,
+          { workspaceId },
+        );
+        setResponse({
+          items: data.items ?? [],
+          total: data.total ?? 0,
+          attentionTotal: data.attentionTotal ?? 0,
+        });
+      } catch {
+        // Keep the previous page on failure; matching the other dashboard hooks.
+      } finally {
+        setLoading(false);
+      }
+    },
+    [workspaceId, debouncedQuery, needsAttentionOnly, sendableOnly, page],
+  );
+
+  useEffect(() => {
+    void fetchItems();
+  }, [fetchItems]);
+
+  const reload = useCallback(async () => {
+    await fetchItems({ silent: true });
+  }, [fetchItems]);
+
+  const items = useMemo(() => mapKnowledgeItemsResponse(response, agents), [response, agents]);
+
+  const loadItem = useCallback(
+    async (itemId: string): Promise<KnowledgeItem | null> => {
+      try {
+        type FactRecord = Extract<KnowledgeItemsResponse["items"][number], { itemType: "fact" }>;
+        type FileRecord = Extract<KnowledgeItemsResponse["items"][number], { itemType: "file" }>;
+        const data = await api.get<{ fact: FactRecord | null; file: FileRecord | null }>(
+          `/api/user/knowledge-items/${itemId}`,
+          { workspaceId },
+        );
+        const recordItems: KnowledgeItemsResponse["items"] = [];
+        if (data.fact) recordItems.push(data.fact);
+        if (data.file) recordItems.push(data.file);
+        const [item] = mapKnowledgeItemsResponse(
+          { items: recordItems, total: recordItems.length, attentionTotal: 0 },
+          agents,
+        );
+        return item ?? null;
+      } catch {
+        return null;
+      }
+    },
+    [workspaceId, agents],
+  );
+
+  const addFact = useCallback(
+    async (input: { name: string; body: string }): Promise<KnowledgeActionResult> => {
+      try {
+        const group = await api.post<{ id: string }>(
+          "/api/user/workspace-context-groups",
+          { name: input.name },
+          { workspaceId },
+        );
+        await api.post(
+          `/api/user/workspace-context-groups/${group.id}/entries`,
+          { title: input.name, bodyText: input.body },
+          { workspaceId },
+        );
+        await reload();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: actionError(err) };
+      }
+    },
+    [workspaceId, reload],
+  );
+
+  const updateFact = useCallback(
+    async (item: KnowledgeItem, name: string, body: string): Promise<KnowledgeActionResult> => {
+      try {
+        await api.patch(
+          `/api/user/workspace-context-groups/${item.groupId}/entries/${item.id}`,
+          { title: name, bodyText: body },
+          { workspaceId },
+        );
+        // Rename the singleton container too so citations and attach lists keep the item name.
+        if (item.singleton && name !== item.name) {
+          await api.patch(
+            `/api/user/workspace-context-groups/${item.groupId}`,
+            { name },
+            { workspaceId },
+          );
+        }
+        await reload();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: actionError(err) };
+      }
+    },
+    [workspaceId, reload],
+  );
+
+  const deleteFact = useCallback(
+    async (item: KnowledgeItem): Promise<KnowledgeActionResult> => {
+      try {
+        // Deleting a singleton group also detaches it from agents (backend strips attach lists).
+        if (item.singleton) {
+          await api.delete(`/api/user/workspace-context-groups/${item.groupId}`, { workspaceId });
+        } else {
+          await api.delete(
+            `/api/user/workspace-context-groups/${item.groupId}/entries/${item.id}`,
+            { workspaceId },
+          );
+        }
+        await reload();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: actionError(err) };
+      }
+    },
+    [workspaceId, reload],
+  );
+
+  const updateFileDescription = useCallback(
+    async (item: KnowledgeItem, description: string): Promise<KnowledgeActionResult> => {
+      try {
+        await api.patch(
+          `/api/user/workspace-asset-groups/${item.groupId}/assets/${item.id}`,
+          { description },
+          { workspaceId },
+        );
+        await reload();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: actionError(err) };
+      }
+    },
+    [workspaceId, reload],
+  );
+
+  const deleteFile = useCallback(
+    async (item: KnowledgeItem): Promise<KnowledgeActionResult> => {
+      try {
+        // A singleton group delete also releases storage and detaches the file from agents.
+        if (item.singleton) {
+          await api.delete(`/api/user/workspace-asset-groups/${item.groupId}`, { workspaceId });
+        } else {
+          await api.delete(
+            `/api/user/workspace-asset-groups/${item.groupId}/assets/${item.id}`,
+            { workspaceId },
+          );
+        }
+        await reload();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: actionError(err) };
+      }
+    },
+    [workspaceId, reload],
+  );
+
+  const createDocGroup = useCallback(async (): Promise<{
+    ok: true;
+    groupId: string;
+  } | { ok: false; error: string }> => {
+    try {
+      const group = await api.post<{ id: string }>(
+        "/api/user/workspace-asset-groups",
+        { name: "Untitled doc" },
+        { workspaceId },
+      );
+      return { ok: true, groupId: group.id };
+    } catch (err) {
+      return { ok: false, error: actionError(err) };
+    }
+  }, [workspaceId]);
+
+  // After the add dialog saved, name the singleton group after the file so agent
+  // attach lists and citations show the real item name. Best effort.
+  const finalizeDocGroup = useCallback(
+    async (groupId: string): Promise<void> => {
+      try {
+        const detail = await api.get<{ group: { assets: { file_name: string }[] } }>(
+          `/api/user/workspace-asset-groups/${groupId}`,
+          { workspaceId },
+        );
+        const fileName = detail.group.assets[0]?.file_name?.trim();
+        if (fileName) {
+          await api.patch(
+            `/api/user/workspace-asset-groups/${groupId}`,
+            { name: fileName.slice(0, 120) },
+            { workspaceId },
+          );
+        }
+      } catch {
+        // Renaming the container is cosmetic; ignore failures.
+      }
+    },
+    [workspaceId],
+  );
+
+  const discardDocGroup = useCallback(
+    async (groupId: string): Promise<void> => {
+      try {
+        await api.delete(`/api/user/workspace-asset-groups/${groupId}`, { workspaceId });
+      } catch {
+        // Best-effort cleanup of an empty container; ignore failures.
+      }
+    },
+    [workspaceId],
+  );
+
+  const actions: KnowledgeItemsActions = {
+    addFact,
+    updateFact,
+    deleteFact,
+    updateFileDescription,
+    deleteFile,
+    createDocGroup,
+    finalizeDocGroup,
+    discardDocGroup,
+  };
+
+  return { items, total: response.total, attentionTotal: response.attentionTotal, loading, reload, actions, loadItem };
+}

@@ -30,21 +30,18 @@ function isEntryRef(ref: KnowledgeRefLinkInput): boolean {
   return Boolean(ref.groupId && ref.groupId !== ref.id);
 }
 
-/** Build Knowledge / Agent dashboard path that opens the group and expands the entry when present. */
+/** Build Knowledge / Agent dashboard path that opens the item (flat page) or the group editor for legacy sections. */
 export function knowledgeRefHref(ref: KnowledgeRefLinkInput): string {
   if (ref.kind === "skill") {
     return `/agent?tab=skills&skillId=${encodeURIComponent(ref.id)}`;
   }
   if (ref.kind === "context") {
-    const params = new URLSearchParams();
-    params.set("tab", "context");
-    if (isEntryRef(ref) && ref.groupId) {
-      params.set("contextGroupId", ref.groupId);
-      params.set("contextEntryId", ref.id);
-    } else {
-      params.set("contextGroupId", ref.id);
+    // Facts are flat items on the Knowledge page; entry refs deep-link to the item,
+    // group-level refs land on the library.
+    if (isEntryRef(ref)) {
+      return `/knowledge?item=${encodeURIComponent(ref.id)}`;
     }
-    return `/knowledge?${params.toString()}`;
+    return "/knowledge";
   }
   if (ref.kind === "template") {
     const params = new URLSearchParams();
