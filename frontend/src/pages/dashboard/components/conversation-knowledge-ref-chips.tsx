@@ -7,7 +7,7 @@ import type {
 } from "@/lib/conversation-operator-ai-reasoning";
 
 const KIND_LABEL: Record<ConversationKnowledgeKind, string> = {
-  context: "Context",
+  context: "Fact",
   template: "Template",
   skill: "Skill",
   handoff: "Handoff",
@@ -16,15 +16,16 @@ const KIND_LABEL: Record<ConversationKnowledgeKind, string> = {
 const chipClass =
   "rounded-md border border-border/70 bg-secondary px-2 py-1 text-xs text-secondary-foreground";
 
-/** Kind, then the parent group, then the specific item the reply used. */
+/** Kind, then the parent group when it differs from the item (singleton items collapse to `Fact · name`). */
 function ChipBody({ ref: source, muted }: { ref: ConversationKnowledgeRef; muted: boolean }) {
+  const showGroup = Boolean(source.groupLabel && source.groupLabel !== source.label);
   return (
     <>
       <span className={muted ? "font-semibold text-muted-foreground" : "font-semibold"}>
         {KIND_LABEL[source.kind]}
       </span>
       <span className="mx-1 text-muted-foreground/50">·</span>
-      {source.groupLabel ? (
+      {showGroup ? (
         <>
           <span>{source.groupLabel}</span>
           <span className="mx-1 text-muted-foreground/50">›</span>

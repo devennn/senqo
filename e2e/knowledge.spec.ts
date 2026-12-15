@@ -1,9 +1,35 @@
 import { test, expect, type Page } from "@playwright/test";
 
 const WORKSPACE_ID = "ws-1";
-const AGENT_ID = "agent-e2e-1";
-const CONTEXT_GROUP_ID = "ctx-group-1";
-const ASSET_GROUP_ID = "asset-group-1";
+const FACT_ENTRY_ID = "fact-entry-1";
+const FACT_GROUP_ID = "fact-group-1";
+const FILE_ASSET_ID = "file-asset-1";
+const FILE_GROUP_ID = "file-group-1";
+const NEW_FACT_GROUP_ID = "fact-group-2";
+const NEW_FACT_ENTRY_ID = "fact-entry-2";
+
+type KnowledgeItemRow =
+  | {
+      itemType: "fact";
+      entryId: string;
+      groupId: string;
+      groupName: string;
+      singleton: boolean;
+      name: string;
+      body: string;
+      updatedAt: string;
+    }
+  | {
+      itemType: "file";
+      id: string;
+      groupId: string;
+      kind: "file" | "doc";
+      name: string;
+      description: string;
+      mimeType: string;
+      updatedAt: string;
+      singleton: boolean;
+    };
 
 async function seedSession(page: Page) {
   await page.addInitScript(() => {
@@ -15,10 +41,106 @@ async function seedSession(page: Page) {
   });
 }
 
+function freshUpdatedAt(): string {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() - 3);
+  return date.toISOString();
+}
+
+function agentsPayload() {
+  return {
+    agents: [
+      {
+        id: "agent-e2e-1",
+        profile_name: "Support Bot",
+        behavior: "Helpful",
+        tools: [],
+        skills: [],
+        updated_at: "2026-01-01T00:00:00.000Z",
+        first_used_at: null,
+        auto_assign_conversation_labels: true,
+        response_template_groups: [],
+        handoff_topic_groups: [],
+        context_groups: [FACT_GROUP_ID],
+        asset_groups: [FILE_GROUP_ID],
+        handoff_notify_user_ids: [],
+        evals_enabled: true,
+      },
+    ],
+    agentIdsWithConnection: [],
+    responseTemplateGroups: [],
+    handoffTopicGroups: [],
+    workspaceContextGroups: [],
+    workspaceAssetGroups: [],
+  };
+}
+
+function initialItems(): KnowledgeItemRow[] {
+  const updatedAt = freshUpdatedAt();
+  return [
+    {
+      itemType: "fact",
+      entryId: FACT_ENTRY_ID,
+      groupId: FACT_GROUP_ID,
+      groupName: "Operating Hours",
+      singleton: true,
+      name: "Operating Hours",
+      body: "Open Tuesday to Sunday, 10am–10pm.",
+      updatedAt,
+    },
+    {
+      itemType: "file",
+      id: FILE_ASSET_ID,
+      groupId: FILE_GROUP_ID,
+      kind: "file",
+      name: "price-list-summary.csv",
+      description: "One-page sendable price summary.",
+      mimeType: "text/csv",
+      updatedAt,
+      singleton: true,
+    },
+  ];
+}
+
+// Mirrors the backend filtering so the page's server-search behavior is exercised.
+function filterItems(allItems: KnowledgeItemRow[], query: URLSearchParams) {
+  const q = (query.get("q") ?? "").trim().toLowerCase();
+  const needsAttention = query.get("needsAttention") === "1";
+  const sendable = query.get("sendable") === "1";
+  const page = Math.max(1, Number.parseInt(query.get("page") ?? "1", 10) || 1);
+  const pageSize = Math.min(100, Math.max(1, Number.parseInt(query.get("pageSize") ?? "35", 10) || 35));
+  const now = Date.now();
+  const isAttention = (item: KnowledgeItemRow): boolean => {
+    const stale = (now - Date.parse(item.updatedAt)) / 86_400_000 >= 90;
+    const attached =
+      item.itemType === "fact"
+        ? agentsPayload().agents[0].context_groups.includes(item.groupId)
+        : agentsPayload().agents[0].asset_groups.includes(item.groupId);
+    return stale || !attached;
+  };
+  const matching = allItems.filter((item) => {
+    if (sendable && !(item.itemType === "file" && item.kind === "file")) return false;
+    if (q !== "") {
+      const snippet = item.itemType === "fact" ? item.body : item.description;
+      if (!item.name.toLowerCase().includes(q) && !snippet.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+  const attentionMatching = matching.filter(isAttention);
+  const visible = needsAttention ? attentionMatching : matching;
+  const sorted = visible.slice().sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  const start = (page - 1) * pageSize;
+  return {
+    items: sorted.slice(start, start + pageSize),
+    total: matching.length,
+    attentionTotal: attentionMatching.length,
+  };
+}
+
 async function mockKnowledgeApis(page: Page) {
   const authUser = { id: "e2e-user-1", email: "e2e@senqo.app" };
-  const staleUpdatedAt = new Date();
-  staleUpdatedAt.setUTCDate(staleUpdatedAt.getUTCDate() - 120);
+  let items = initialItems();
+  const writes: { method: string; url: string; body: unknown }[] = [];
 
   await page.route("**/api/auth/**", async (route) => {
     const url = route.request().url();
@@ -54,152 +176,157 @@ async function mockKnowledgeApis(page: Page) {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({
-          agents: [
-            {
-              id: AGENT_ID,
-              profile_name: "Support Bot",
-              behavior: "Helpful",
-              tools: [],
-              skills: [],
-              updated_at: "2026-01-01T00:00:00.000Z",
-              first_used_at: null,
-              auto_assign_conversation_labels: true,
-              response_template_groups: [],
-              handoff_topic_groups: [],
-              context_groups: [CONTEXT_GROUP_ID],
-              asset_groups: [],
-              handoff_notify_user_ids: [],
-            },
-          ],
-          agentIdsWithConnection: [],
-          responseTemplateGroups: [],
-          handoffTopicGroups: [],
-          workspaceContextGroups: [
-            {
-              id: CONTEXT_GROUP_ID,
-              name: "Company facts",
-              updated_at: staleUpdatedAt.toISOString(),
-              entry_count: 2,
-            },
-          ],
-          workspaceAssetGroups: [
-            {
-              id: ASSET_GROUP_ID,
-              name: "Price lists",
-              updated_at: "2026-01-01T00:00:00.000Z",
-              asset_count: 1,
-            },
-          ],
-        }),
+        body: JSON.stringify(agentsPayload()),
       });
       return;
     }
 
-    if (url.includes(`/workspace-asset-groups/${ASSET_GROUP_ID}`) && method === "GET") {
+    if (url.includes("/api/user/knowledge-items") && method === "GET") {
+      const requestUrl = new URL(url);
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({
-          group: { id: ASSET_GROUP_ID, name: "Price lists", assets: [] },
-        }),
+        body: JSON.stringify(filterItems(items, requestUrl.searchParams)),
       });
       return;
     }
 
-    if (url.includes(`/workspace-context-groups/${CONTEXT_GROUP_ID}`) && method === "GET") {
+    if (url.endsWith("/api/user/workspace-context-groups") && method === "POST") {
+      writes.push({ method, url, body: route.request().postDataJSON() });
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({
-          group: {
-            id: CONTEXT_GROUP_ID,
-            name: "Company facts",
-            updated_at: staleUpdatedAt.toISOString(),
-            entries: [],
-          },
-        }),
+        body: JSON.stringify({ id: NEW_FACT_GROUP_ID }),
       });
       return;
     }
 
-    if (url.includes("/knowledge-import/jobs") && method === "GET") {
+    if (url.includes(`/workspace-context-groups/${NEW_FACT_GROUP_ID}/entries`) && method === "POST") {
+      writes.push({ method, url, body: route.request().postDataJSON() });
+      items = [
+        ...items,
+        {
+          itemType: "fact",
+          entryId: NEW_FACT_ENTRY_ID,
+          groupId: NEW_FACT_GROUP_ID,
+          groupName: "Halal Notes",
+          singleton: true,
+          name: "Halal Notes",
+          body: "Halal-certified supplier.",
+          updatedAt: new Date().toISOString(),
+        },
+      ];
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ jobs: [] }),
+        body: JSON.stringify({ entry: { id: NEW_FACT_ENTRY_ID, sort_order: 0, title: "Halal Notes", body_text: "Halal-certified supplier." } }),
       });
+      return;
+    }
+
+    if (
+      url.includes(`/workspace-context-groups/${FACT_GROUP_ID}/entries/${FACT_ENTRY_ID}`) &&
+      method === "PATCH"
+    ) {
+      writes.push({ method, url, body: route.request().postDataJSON() });
+      const body = route.request().postDataJSON() as { title?: string; bodyText?: string };
+      items = items.map((item) =>
+        item.itemType === "fact" && item.entryId === FACT_ENTRY_ID
+          ? { ...item, name: body.title ?? item.name, body: body.bodyText ?? item.body }
+          : item,
+      );
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
       return;
     }
 
     await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
   });
+
+  return { writes };
 }
 
 test.describe("Knowledge page", () => {
-  // Happy path: Knowledge nav opens context authoring with Import docs and entry counts.
-  test("shows Knowledge page with entry counts and Import docs", async ({ page }) => {
+  // Happy path: tiles render from the server page, and search filters via the backend
+  // (the mock only returns matching items, so a non-matching tile must disappear).
+  test("renders tiles and searches through the backend", async ({ page }) => {
     await seedSession(page);
     await mockKnowledgeApis(page);
     await page.goto(`/${WORKSPACE_ID}/knowledge`);
 
-    await expect(page.getByRole("heading", { name: "Knowledge" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Import docs" })).toBeEnabled();
-    await expect(page.getByRole("link", { name: /Company facts/ })).toBeVisible();
-    await expect(page.getByText("2/50 entries")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Operating Hours/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /price-list-summary\.csv/ })).toBeVisible();
+    await expect(page.getByText("Used by Support Bot").first()).toBeVisible();
+    // Sendable files carry the solid primary icon tile; facts and references stay light.
+    await expect(
+      page.getByRole("button", { name: /price-list-summary\.csv/ }).locator("span.bg-primary"),
+    ).toHaveCount(1);
+    await expect(
+      page.getByRole("button", { name: /Operating Hours/ }).locator("span.bg-primary"),
+    ).toHaveCount(0);
+
+    await page.getByLabel("Search knowledge items").fill("price");
+    await expect(page.getByRole("button", { name: /Operating Hours/ })).toBeHidden();
+    await expect(page.getByRole("button", { name: /price-list-summary\.csv/ })).toBeVisible();
+
+    // "Can be sent" keeps only upload files; the fact drops out.
+    await page.getByLabel("Search knowledge items").fill("");
+    await page.getByRole("button", { name: "Can be sent" }).click();
+    await expect(page.getByRole("button", { name: /Operating Hours/ })).toBeHidden();
+    await expect(page.getByRole("button", { name: /price-list-summary\.csv/ })).toBeVisible();
   });
 
-  // Critical: Import docs requires choosing an agent before drafting knowledge.
-  test("Import docs opens with agent picker", async ({ page }) => {
+  // Critical behaviour: tiles open an edit dialog whose Save only enables after a change.
+  test("edits a fact from its tile and saves the change", async ({ page }) => {
     await seedSession(page);
-    await mockKnowledgeApis(page);
+    const { writes } = await mockKnowledgeApis(page);
     await page.goto(`/${WORKSPACE_ID}/knowledge`);
-    await page.getByRole("button", { name: "Import docs" }).click();
 
+    await page.getByRole("button", { name: /Operating Hours/ }).click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("heading", { name: "Import docs" })).toBeVisible();
-    await expect(dialog.getByText("Attach to agent")).toBeVisible();
-    await expect(dialog.locator("select")).toHaveValue(AGENT_ID);
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel("Name")).toHaveValue("Operating Hours");
+    await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled();
+
+    await dialog.getByLabel("Fact").fill("Open Tuesday to Sunday, 9am–9pm.");
+    await dialog.getByRole("button", { name: "Save" }).click();
+
+    await expect(dialog).toBeHidden();
+    expect(
+      writes.some(
+        (write) =>
+          write.method === "PATCH" &&
+          write.url.includes(`/workspace-context-groups/${FACT_GROUP_ID}/entries/${FACT_ENTRY_ID}`) &&
+          (write.body as { bodyText?: string }).bodyText === "Open Tuesday to Sunday, 9am–9pm.",
+      ),
+    ).toBe(true);
   });
 
-  // Critical: Profile attach label is Attached knowledge (not colliding with nav Knowledge).
-  test("Agent Profile shows Attached knowledge section", async ({ page }) => {
+  // Critical behaviour: adding a fact creates its container group + entry and the tile appears.
+  test("adds a fact and shows it as a tile", async ({ page }) => {
     await seedSession(page);
-    await mockKnowledgeApis(page);
-    await page.route("**/api/user/custom-tools", async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ tools: [] }),
-      });
-    });
-    await page.route("**/api/user/skills", async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ skills: [] }),
-      });
-    });
-    await page.route("**/api/user/connections", async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ connections: [] }),
-      });
-    });
-    await page.goto(`/${WORKSPACE_ID}/agent?agentId=${AGENT_ID}`);
-    await expect(page.getByRole("tab", { name: "Attached knowledge" })).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Capability" })).toBeVisible();
-  });
+    const { writes } = await mockKnowledgeApis(page);
+    await page.goto(`/${WORKSPACE_ID}/knowledge`);
 
-  // Move: legacy Agent → Assets URLs land on Knowledge → Assets authoring.
-  test("Agent assets tab redirects to Knowledge Assets", async ({ page }) => {
-    await seedSession(page);
-    await mockKnowledgeApis(page);
-    await page.goto(`/${WORKSPACE_ID}/agent?tab=assets&agentId=${AGENT_ID}`);
+    await page.getByRole("button", { name: "Add fact" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Name").fill("Halal Notes");
+    await dialog.getByLabel("Fact").fill("Halal-certified supplier.");
+    await dialog.getByRole("button", { name: "Save fact" }).click();
 
-    await expect(page).toHaveURL(new RegExp(`/${WORKSPACE_ID}/knowledge\\?tab=assets`));
-    await expect(page.getByRole("tab", { name: "Assets" })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Price lists/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Halal Notes/ })).toBeVisible();
+    expect(
+      writes.some(
+        (write) =>
+          write.method === "POST" &&
+          write.url.endsWith("/api/user/workspace-context-groups") &&
+          (write.body as { name?: string }).name === "Halal Notes",
+      ),
+    ).toBe(true);
+    expect(
+      writes.some(
+        (write) =>
+          write.method === "POST" && write.url.includes(`/workspace-context-groups/${NEW_FACT_GROUP_ID}/entries`),
+      ),
+    ).toBe(true);
   });
 });

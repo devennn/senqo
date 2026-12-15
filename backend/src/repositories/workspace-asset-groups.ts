@@ -23,7 +23,8 @@ import type {
 
 const scope = "WorkspaceAssetGroupsRepository";
 export const ASSET_GROUP_NAME_MAX_LEN = 120;
-export const ASSET_GROUPS_MAX_WORKSPACE = 40;
+/** Groups are invisible per-item containers on the flat Knowledge page, so the cap is high. */
+export const ASSET_GROUPS_MAX_WORKSPACE = 500;
 export const ASSETS_MAX_PER_GROUP = 40;
 
 /** Sendable files live in the agent-assets bucket; live docs keep the linked-docs bucket. */

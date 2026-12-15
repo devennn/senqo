@@ -32,8 +32,8 @@ beforeEach(() => {
 });
 
 describe("resolveKnowledgeRefLinks", () => {
-  // Entry still in workspace → link opens the group with that fact expanded.
-  it("returns entry deep-link when the context fact still exists", async () => {
+  // Entry still in workspace → link opens the fact item on the flat Knowledge page.
+  it("returns item deep-link when the context fact still exists", async () => {
     mockGetContextEntry.mockResolvedValue({ id: "ctx-e1", groupId: "ctx-g1" });
     const { resolveKnowledgeRefLinks } = await import("./knowledge-ref-links.js");
     const links = await resolveKnowledgeRefLinks("ws-1", [
@@ -43,7 +43,7 @@ describe("resolveKnowledgeRefLinks", () => {
       {
         kind: "context",
         id: "ctx-e1",
-        href: "/knowledge?tab=context&contextGroupId=ctx-g1&contextEntryId=ctx-e1",
+        href: "/knowledge?item=ctx-e1",
       },
     ]);
   });
@@ -57,14 +57,14 @@ describe("resolveKnowledgeRefLinks", () => {
       {
         kind: "context",
         id: "ctx-e1",
-        href: "/knowledge?tab=context&contextGroupId=ctx-g1&contextEntryId=ctx-e1",
+        href: "/knowledge?item=ctx-e1",
       },
     ]);
     expect(mockGetContextGroup).not.toHaveBeenCalled();
   });
 
-  // Group-level cite opens the group without an entry expand param.
-  it("returns group-only href when the id is a context group", async () => {
+  // Group-level cite lands on the Knowledge library (groups are not surfaced as items).
+  it("returns the library href when the id is a context group", async () => {
     mockGetContextEntry.mockResolvedValue(null);
     mockGetContextGroup.mockResolvedValue({ id: "ctx-g1", name: "Policies" });
     const { resolveKnowledgeRefLinks } = await import("./knowledge-ref-links.js");
@@ -75,7 +75,7 @@ describe("resolveKnowledgeRefLinks", () => {
       {
         kind: "context",
         id: "ctx-g1",
-        href: "/knowledge?tab=context&contextGroupId=ctx-g1",
+        href: "/knowledge",
       },
     ]);
   });
