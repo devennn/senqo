@@ -1,21 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { useKnowledge } from "@/hooks/useKnowledge";
 import { useKnowledgeItems } from "@/hooks/useKnowledgeItems";
 import { KNOWLEDGE_ITEMS_UI_PAGE_SIZE } from "@/lib/knowledge-items";
 import { AppFrame } from "@/components/layout/app-frame";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { PageLoader } from "@/components/ui/spinner";
 import { InlineHelpHint } from "@/components/ui/inline-help-hint";
 import { KnowledgeImportDocsButton } from "@/pages/dashboard/components/knowledge-import-docs-button";
 import { KnowledgeItemsView } from "@/pages/dashboard/components/knowledge-items-view";
 import { KnowledgeAddFactDialog } from "@/pages/dashboard/components/knowledge-add-fact-dialog";
+import { KnowledgeAddTextItemDialog } from "@/pages/dashboard/components/knowledge-add-text-item-dialog";
 import { AssetAddDialog } from "@/pages/dashboard/components/asset-add-dialog";
 import { ResponseTemplatesPanel } from "@/pages/dashboard/components/response-templates-panel";
 import { HandoffTopicGroupsPanel } from "@/pages/dashboard/components/handoff-topic-groups-panel";
 
-type AddDialogKind = "fact" | "doc" | null;
+type AddDialogKind = "fact" | "doc" | "template" | "handoff" | null;
 
 export default function KnowledgePage() {
   const [searchParams] = useSearchParams();
@@ -81,14 +88,23 @@ export default function KnowledgePage() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-                <Button type="button" onClick={() => setAddDialog("fact")}>
-                  <Plus className="size-4" aria-hidden />
-                  Add fact
-                </Button>
-                <Button type="button" variant="outline" onClick={() => void handleAddDoc()}>
-                  <Plus className="size-4" aria-hidden />
-                  Add doc or asset
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button type="button">
+                        <Plus className="size-4" aria-hidden />
+                        Add
+                        <ChevronDown className="size-4" aria-hidden />
+                      </Button>
+                    }
+                  />
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => setAddDialog("fact")}>Add fact</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void handleAddDoc()}>Add doc or asset</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setAddDialog("template")}>Add reply template</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setAddDialog("handoff")}>Add handoff topic</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 <KnowledgeImportDocsButton
                   agents={data.agents}
                   onApplied={() => void reloadItems()}
@@ -145,6 +161,38 @@ export default function KnowledgePage() {
               onClose={() => setAddDialog(null)}
               onSubmit={async (input) => {
                 const result = await actions.addFact(input);
+                if (result.ok) setAddDialog(null);
+                return result;
+              }}
+            />
+            <KnowledgeAddTextItemDialog
+              open={addDialog === "template"}
+              title="Add reply template"
+              description="A question and the exact answer the agent should send."
+              nameFieldLabel="Question"
+              bodyFieldLabel="Answer"
+              bodyPlaceholder="The reply the agent should send verbatim."
+              idPrefix="template"
+              saveLabel="Save template"
+              onClose={() => setAddDialog(null)}
+              onSubmit={async (input) => {
+                const result = await actions.addTemplate(input);
+                if (result.ok) setAddDialog(null);
+                return result;
+              }}
+            />
+            <KnowledgeAddTextItemDialog
+              open={addDialog === "handoff"}
+              title="Add handoff topic"
+              description="When this comes up, the agent hands the conversation to a human."
+              nameFieldLabel="Topic"
+              bodyFieldLabel="Description"
+              bodyPlaceholder="When should a human take over?"
+              idPrefix="handoff"
+              saveLabel="Save topic"
+              onClose={() => setAddDialog(null)}
+              onSubmit={async (input) => {
+                const result = await actions.addHandoffTopic(input);
                 if (result.ok) setAddDialog(null);
                 return result;
               }}

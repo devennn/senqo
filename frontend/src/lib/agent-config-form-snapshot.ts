@@ -1,8 +1,6 @@
 import type {
   AgentConfigRecord,
   WorkspaceCustomToolListItem,
-  WorkspaceHandoffTopicGroupSummary,
-  WorkspaceResponseTemplateGroupSummary,
   WorkspaceSkillDefinitionRecord,
 } from "@/types/repositories";
 import type { AgentConfigConnectionOption, AgentConfigFormNormalizedSnapshot } from "@/types/ui";
@@ -102,12 +100,14 @@ export function buildAgentConfigFormBaseline(input: {
   connections: AgentConfigConnectionOption[];
   availableTools: WorkspaceCustomToolListItem[];
   availableSkills: WorkspaceSkillDefinitionRecord[];
-  responseTemplateGroups: WorkspaceResponseTemplateGroupSummary[];
+  /** Attachable template group options (one per reply-template item). */
+  responseTemplateGroups: ReadonlyArray<{ id: string }>;
   /** Attachable context group options (one per fact item). */
   contextGroupOptions: ReadonlyArray<{ id: string }>;
   /** Attachable asset group options (one per file/reference item). */
   assetGroupOptions: ReadonlyArray<{ id: string }>;
-  handoffTopicGroups: WorkspaceHandoffTopicGroupSummary[];
+  /** Attachable handoff group options (one per handoff-topic item). */
+  handoffTopicGroups: ReadonlyArray<{ id: string }>;
 }): AgentConfigFormNormalizedSnapshot {
   const configurableToolKeys = new Set(input.availableTools.map((t) => t.tool_key));
   const skillKeys = new Set(input.availableSkills.map((s) => s.skill_key));

@@ -14,7 +14,7 @@ import type {
 const scope = "HandoffTopicGroupsRepository";
 
 export const HANDOFF_TOPIC_GROUP_NAME_MAX_LEN = 120;
-export const HANDOFF_TOPIC_GROUPS_MAX_WORKSPACE = 40;
+export const HANDOFF_TOPIC_GROUPS_MAX_WORKSPACE = 500;
 export const HANDOFF_TOPIC_ENTRIES_MAX_PER_GROUP = 25;
 export const HANDOFF_TOPIC_TITLE_MAX_LEN = 200;
 export const HANDOFF_TOPIC_DESCRIPTION_MAX_LEN = 2000;

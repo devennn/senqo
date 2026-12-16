@@ -8,12 +8,14 @@ import type { AgentConfigRecord } from "@/types/repositories";
  * attach and citations keep working. Search, the needs-attention filter, and
  * pagination run in the backend — the page only renders what it fetched.
  */
-export type KnowledgeItemType = "fact" | "file" | "reference";
+export type KnowledgeItemType = "fact" | "file" | "reference" | "template" | "handoff";
 
 export const KNOWLEDGE_ITEM_TYPE_LABELS: Record<KnowledgeItemType, string> = {
   fact: "Fact",
   file: "File",
   reference: "Reference",
+  template: "Template",
+  handoff: "Handoff",
 };
 
 /** Dashboard knowledge tiles: 7 rows × 5 columns per page. */
@@ -55,6 +57,26 @@ export type KnowledgeItemRecordApi =
       mimeType: string;
       updatedAt: string;
       singleton: boolean;
+    }
+  | {
+      itemType: "template";
+      entryId: string;
+      groupId: string;
+      groupName: string;
+      singleton: boolean;
+      question: string;
+      answer: string;
+      updatedAt: string;
+    }
+  | {
+      itemType: "handoff";
+      entryId: string;
+      groupId: string;
+      groupName: string;
+      singleton: boolean;
+      topic: string;
+      description: string;
+      updatedAt: string;
     };
 
 /** GET /api/user/knowledge-items response: one page plus totals for the pager. */
@@ -82,6 +104,30 @@ export function mapKnowledgeItemsResponse(
         snippet: row.body,
         updatedAt: row.updatedAt,
         usedByNames: agentsUsingKnowledgeGroup(agents, row.groupId, "context"),
+        groupId: row.groupId,
+        singleton: row.singleton,
+      };
+    }
+    if (row.itemType === "template") {
+      return {
+        id: row.entryId,
+        type: "template" as const,
+        name: row.question,
+        snippet: row.answer,
+        updatedAt: row.updatedAt,
+        usedByNames: agentsUsingKnowledgeGroup(agents, row.groupId, "templates"),
+        groupId: row.groupId,
+        singleton: row.singleton,
+      };
+    }
+    if (row.itemType === "handoff") {
+      return {
+        id: row.entryId,
+        type: "handoff" as const,
+        name: row.topic,
+        snippet: row.description,
+        updatedAt: row.updatedAt,
+        usedByNames: agentsUsingKnowledgeGroup(agents, row.groupId, "handoff"),
         groupId: row.groupId,
         singleton: row.singleton,
       };

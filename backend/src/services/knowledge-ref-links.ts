@@ -44,24 +44,16 @@ export function knowledgeRefHref(ref: KnowledgeRefLinkInput): string {
     return "/knowledge";
   }
   if (ref.kind === "template") {
-    const params = new URLSearchParams();
-    params.set("tab", "templates");
-    if (isEntryRef(ref) && ref.groupId) {
-      params.set("templateGroupId", ref.groupId);
-      params.set("templateEntryId", ref.id);
-    } else {
-      params.set("templateGroupId", ref.id);
+    if (isEntryRef(ref)) {
+      return `/knowledge?item=${encodeURIComponent(ref.id)}`;
     }
-    return `/knowledge?${params.toString()}`;
+    return "/knowledge";
   }
   const params = new URLSearchParams();
-  params.set("tab", "handoff");
-  if (isEntryRef(ref) && ref.groupId) {
-    params.set("handoffGroupId", ref.groupId);
-    params.set("handoffEntryId", ref.id);
-  } else {
-    params.set("handoffGroupId", ref.id);
+  if (isEntryRef(ref)) {
+    return `/knowledge?item=${encodeURIComponent(ref.id)}`;
   }
+  params.set("tab", "handoff");
   return `/knowledge?${params.toString()}`;
 }
 

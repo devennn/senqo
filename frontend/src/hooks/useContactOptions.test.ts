@@ -18,8 +18,8 @@ describe("useContactOptions", () => {
   it("fetches contact dropdown options when enabled", async () => {
     mockGet.mockResolvedValue({
       contacts: [
-        { id: "c1", first_name: "Alice" },
-        { id: "c2", first_name: "Bob" },
+        { id: "c1", name: "Alice" },
+        { id: "c2", name: "Bob" },
       ],
     });
 

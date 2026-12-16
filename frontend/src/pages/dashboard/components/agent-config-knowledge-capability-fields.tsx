@@ -10,20 +10,18 @@ import type { AgentConfigKnowledgeCapabilityFieldsProps } from "@/types/ui";
 export function AgentConfigKnowledgeCapabilityFields({
   availableTools,
   availableSkills,
-  responseTemplateGroups,
   facts,
   files,
+  templates,
+  handoffTopics,
   attachItemsLoading,
-  handoffTopicGroups,
   selectedTools,
   selectedSkills,
   selectedResponseTemplateGroups,
   selectedContextGroups,
   selectedAssetGroups,
   selectedHandoffTopicGroups,
-  templatesTabHref,
   knowledgeHref,
-  handoffTabHref,
   toolsTabHref,
   workspaceContextDirty,
   assetGroupsDirty,
@@ -72,16 +70,18 @@ export function AgentConfigKnowledgeCapabilityFields({
           saving={saving}
         />
         <AgentResponseTemplateGroupsFields
-          groups={responseTemplateGroups}
+          templates={templates}
           selectedIds={selectedResponseTemplateGroups}
-          templatesTabHref={templatesTabHref}
+          knowledgeHref={knowledgeHref}
+          attachItemsLoading={attachItemsLoading}
           subsectionDirty={responseTemplatesDirty}
           saving={saving}
         />
         <AgentHandoffTopicGroupsFields
-          groups={handoffTopicGroups}
+          topics={handoffTopics}
           selectedIds={selectedHandoffTopicGroups}
-          handoffTabHref={handoffTabHref}
+          knowledgeHref={knowledgeHref}
+          attachItemsLoading={attachItemsLoading}
           subsectionDirty={handoffTopicsDirty}
           saving={saving}
         />

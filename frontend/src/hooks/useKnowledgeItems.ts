@@ -26,6 +26,12 @@ export type KnowledgeItemsActions = {
   deleteFact(item: KnowledgeItem): Promise<KnowledgeActionResult>;
   updateFileDescription(item: KnowledgeItem, description: string): Promise<KnowledgeActionResult>;
   deleteFile(item: KnowledgeItem): Promise<KnowledgeActionResult>;
+  addTemplate(input: { question: string; answer: string }): Promise<KnowledgeActionResult>;
+  updateTemplate(item: KnowledgeItem, question: string, answer: string): Promise<KnowledgeActionResult>;
+  deleteTemplate(item: KnowledgeItem): Promise<KnowledgeActionResult>;
+  addHandoffTopic(input: { topic: string; description: string }): Promise<KnowledgeActionResult>;
+  updateHandoffTopic(item: KnowledgeItem, topic: string, description: string): Promise<KnowledgeActionResult>;
+  deleteHandoffTopic(item: KnowledgeItem): Promise<KnowledgeActionResult>;
   createDocGroup(): Promise<{ ok: true; groupId: string } | { ok: false; error: string }>;
   finalizeDocGroup(groupId: string): Promise<void>;
   discardDocGroup(groupId: string): Promise<void>;
@@ -129,13 +135,35 @@ export function useKnowledgeItems(options: UseKnowledgeItemsOptions): {
           updatedAt: string;
           singleton: boolean;
         };
-        const data = await api.get<{ fact: FactRecord | null; file: FileRecord | null }>(
-          `/api/user/knowledge-items/${itemId}`,
-          { workspaceId },
-        );
+        type TemplateRecord = {
+          entryId: string;
+          groupId: string;
+          groupName: string;
+          singleton: boolean;
+          question: string;
+          answer: string;
+          updatedAt: string;
+        };
+        type HandoffRecord = {
+          entryId: string;
+          groupId: string;
+          groupName: string;
+          singleton: boolean;
+          topic: string;
+          description: string;
+          updatedAt: string;
+        };
+        const data = await api.get<{
+          fact: FactRecord | null;
+          file: FileRecord | null;
+          template: TemplateRecord | null;
+          handoff: HandoffRecord | null;
+        }>(`/api/user/knowledge-items/${itemId}`, { workspaceId });
         const recordItems: KnowledgeItemsResponse["items"] = [];
         if (data.fact) recordItems.push({ itemType: "fact", ...data.fact });
         if (data.file) recordItems.push({ itemType: "file", ...data.file });
+        if (data.template) recordItems.push({ itemType: "template", ...data.template });
+        if (data.handoff) recordItems.push({ itemType: "handoff", ...data.handoff });
         const [item] = mapKnowledgeItemsResponse(
           { items: recordItems, total: recordItems.length, attentionTotal: 0 },
           agents,
@@ -254,6 +282,138 @@ export function useKnowledgeItems(options: UseKnowledgeItemsOptions): {
     [workspaceId, reload],
   );
 
+  const addTemplate = useCallback(
+    async (input: { question: string; answer: string }): Promise<KnowledgeActionResult> => {
+      try {
+        const group = await api.post<{ id: string }>(
+          "/api/user/response-template-groups",
+          { name: input.question },
+          { workspaceId },
+        );
+        await api.post(
+          `/api/user/response-template-groups/${group.id}/entries`,
+          { questionText: input.question, answerText: input.answer },
+          { workspaceId },
+        );
+        await reload();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: actionError(err) };
+      }
+    },
+    [workspaceId, reload],
+  );
+
+  const updateTemplate = useCallback(
+    async (item: KnowledgeItem, question: string, answer: string): Promise<KnowledgeActionResult> => {
+      try {
+        await api.patch(
+          `/api/user/response-template-groups/${item.groupId}/entries/${item.id}`,
+          { questionText: question, answerText: answer },
+          { workspaceId },
+        );
+        if (item.singleton && question !== item.name) {
+          await api.patch(
+            `/api/user/response-template-groups/${item.groupId}`,
+            { name: question },
+            { workspaceId },
+          );
+        }
+        await reload();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: actionError(err) };
+      }
+    },
+    [workspaceId, reload],
+  );
+
+  const deleteTemplate = useCallback(
+    async (item: KnowledgeItem): Promise<KnowledgeActionResult> => {
+      try {
+        if (item.singleton) {
+          await api.delete(`/api/user/response-template-groups/${item.groupId}`, { workspaceId });
+        } else {
+          await api.delete(
+            `/api/user/response-template-groups/${item.groupId}/entries/${item.id}`,
+            { workspaceId },
+          );
+        }
+        await reload();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: actionError(err) };
+      }
+    },
+    [workspaceId, reload],
+  );
+
+  const addHandoffTopic = useCallback(
+    async (input: { topic: string; description: string }): Promise<KnowledgeActionResult> => {
+      try {
+        const group = await api.post<{ id: string }>(
+          "/api/user/handoff-topic-groups",
+          { name: input.topic },
+          { workspaceId },
+        );
+        await api.post(
+          `/api/user/handoff-topic-groups/${group.id}/entries`,
+          { title: input.topic, description: input.description },
+          { workspaceId },
+        );
+        await reload();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: actionError(err) };
+      }
+    },
+    [workspaceId, reload],
+  );
+
+  const updateHandoffTopic = useCallback(
+    async (item: KnowledgeItem, topic: string, description: string): Promise<KnowledgeActionResult> => {
+      try {
+        await api.patch(
+          `/api/user/handoff-topic-groups/${item.groupId}/entries/${item.id}`,
+          { title: topic, description },
+          { workspaceId },
+        );
+        if (item.singleton && topic !== item.name) {
+          await api.patch(
+            `/api/user/handoff-topic-groups/${item.groupId}`,
+            { name: topic },
+            { workspaceId },
+          );
+        }
+        await reload();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: actionError(err) };
+      }
+    },
+    [workspaceId, reload],
+  );
+
+  const deleteHandoffTopic = useCallback(
+    async (item: KnowledgeItem): Promise<KnowledgeActionResult> => {
+      try {
+        if (item.singleton) {
+          await api.delete(`/api/user/handoff-topic-groups/${item.groupId}`, { workspaceId });
+        } else {
+          await api.delete(
+            `/api/user/handoff-topic-groups/${item.groupId}/entries/${item.id}`,
+            { workspaceId },
+          );
+        }
+        await reload();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: actionError(err) };
+      }
+    },
+    [workspaceId, reload],
+  );
+
   const createDocGroup = useCallback(async (): Promise<{
     ok: true;
     groupId: string;
@@ -311,6 +471,12 @@ export function useKnowledgeItems(options: UseKnowledgeItemsOptions): {
     deleteFact,
     updateFileDescription,
     deleteFile,
+    addTemplate,
+    updateTemplate,
+    deleteTemplate,
+    addHandoffTopic,
+    updateHandoffTopic,
+    deleteHandoffTopic,
     createDocGroup,
     finalizeDocGroup,
     discardDocGroup,

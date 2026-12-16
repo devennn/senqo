@@ -459,8 +459,8 @@ const updateAgentSchema = z.object({
   /** When present (including []), sync attachments. When omitted, leave attachments unchanged. */
   attachedConnectionIds: z.array(z.string().uuid()).optional(),
   autoAssignConversationLabels: z.boolean().optional().default(true),
-  responseTemplateGroups: z.array(z.string().uuid()).max(40).optional(),
-  handoffTopicGroups: z.array(z.string().uuid()).max(40).optional(),
+  responseTemplateGroups: z.array(z.string().uuid()).max(500).optional(),
+  handoffTopicGroups: z.array(z.string().uuid()).max(500).optional(),
   // Context/asset groups are invisible per-item containers on the flat Knowledge page,
   // so an agent may attach hundreds of individual facts or files.
   contextGroups: z.array(z.string().uuid()).max(500).optional(),

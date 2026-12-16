@@ -11,11 +11,11 @@ type Props = {
   AgentConfigKnowledgeCapabilityFieldsProps,
   | "availableTools"
   | "availableSkills"
-  | "responseTemplateGroups"
   | "facts"
   | "files"
+  | "templates"
+  | "handoffTopics"
   | "attachItemsLoading"
-  | "handoffTopicGroups"
 >;
 
 function agentTabHref(wsPath: (path: string) => string, agentId: string, tab: string): string {
@@ -25,12 +25,6 @@ function agentTabHref(wsPath: (path: string) => string, agentId: string, tab: st
   return `${wsPath("/agent")}?${params.toString()}`;
 }
 
-function knowledgeTabHref(wsPath: (path: string) => string, tab: string): string {
-  const params = new URLSearchParams();
-  params.set("tab", tab);
-  return `${wsPath("/knowledge")}?${params.toString()}`;
-}
-
 export function AgentConfigFormKnowledgeBlock({
   agent,
   sectionDirty,
@@ -38,23 +32,23 @@ export function AgentConfigFormKnowledgeBlock({
   wsPath,
   ...lists
 }: Props) {
-  // Facts and files are flat items on the Knowledge page; templates and handoff
-  // topics keep their group editors there.
+  // All knowledge is flat items on the Knowledge page — facts, files, templates,
+  // and handoff topics attach per item.
   const knowledgeHref = wsPath("/knowledge");
   return (
     <AgentConfigKnowledgeCapabilityFields
       {...lists}
       selectedTools={new Set(Array.isArray(agent.tools) ? agent.tools : [])}
       selectedSkills={new Set(Array.isArray(agent.skills) ? agent.skills : [])}
-      selectedResponseTemplateGroups={new Set(Array.isArray(agent.response_template_groups) ? agent.response_template_groups : [])}
+      selectedResponseTemplateGroups={new Set(
+        Array.isArray(agent.response_template_groups) ? agent.response_template_groups : [],
+      )}
       selectedContextGroups={new Set(Array.isArray(agent.context_groups) ? agent.context_groups : [])}
       selectedAssetGroups={new Set(Array.isArray(agent.asset_groups) ? agent.asset_groups : [])}
       selectedHandoffTopicGroups={new Set(
         Array.isArray(agent.handoff_topic_groups) ? agent.handoff_topic_groups : [],
       )}
-      templatesTabHref={knowledgeTabHref(wsPath, "templates")}
       knowledgeHref={knowledgeHref}
-      handoffTabHref={knowledgeTabHref(wsPath, "handoff")}
       toolsTabHref={agentTabHref(wsPath, agent.id, "tools")}
       workspaceContextDirty={sectionDirty.workspaceContext}
       assetGroupsDirty={sectionDirty.assetGroups}

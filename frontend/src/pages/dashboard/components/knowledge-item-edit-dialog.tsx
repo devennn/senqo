@@ -28,9 +28,17 @@ type Props = {
   onDelete: (item: KnowledgeItem) => Promise<KnowledgeActionResult>;
 };
 
+const FIELD_LABELS: Record<KnowledgeItem["type"], { primary: string; secondary: string }> = {
+  fact: { primary: "Name", secondary: "Fact" },
+  file: { primary: "File", secondary: "Description" },
+  reference: { primary: "File", secondary: "Description" },
+  template: { primary: "Question", secondary: "Answer" },
+  handoff: { primary: "Topic", secondary: "Description" },
+};
+
 /**
- * Edit dialog opened from a tile. Facts edit name + body; files edit their description.
- * Save stays disabled until something changed; delete asks for a second click.
+ * Edit dialog opened from a tile, with fields per item type. Save stays disabled
+ * until something changed; delete asks for a second click.
  */
 export function KnowledgeItemEditDialog({ item, onClose, onSave, onDelete }: Props) {
   const [name, setName] = useState("");
@@ -47,7 +55,8 @@ export function KnowledgeItemEditDialog({ item, onClose, onSave, onDelete }: Pro
     setError(null);
   }, [item]);
 
-  const isFact = item?.type === "fact";
+  const nameEditable = item?.type === "fact" || item?.type === "template" || item?.type === "handoff";
+  const labels = item ? FIELD_LABELS[item.type] : FIELD_LABELS.fact;
   const dirty = item !== null && (name !== item.name || body !== item.snippet);
 
   function reset() {
@@ -61,7 +70,7 @@ export function KnowledgeItemEditDialog({ item, onClose, onSave, onDelete }: Pro
     if (!item || !dirty || saving) return;
     setSaving(true);
     setError(null);
-    const result = await onSave(item, isFact ? name.trim() : item.name, body.trim());
+    const result = await onSave(item, name.trim(), body.trim());
     setSaving(false);
     if (result.ok) {
       reset();
@@ -105,7 +114,7 @@ export function KnowledgeItemEditDialog({ item, onClose, onSave, onDelete }: Pro
           <>
             <DialogHeader>
               <DialogTitle className="flex flex-wrap items-center gap-2">
-                <span className="min-w-0">{isFact ? name : item.name}</span>
+                <span className="min-w-0">{nameEditable ? name : item.name}</span>
                 <Badge variant="secondary">{KNOWLEDGE_ITEM_TYPE_LABELS[item.type]}</Badge>
                 <InlineHelpHint className="size-6 shrink-0" label="How replies cite this">
                   <p>
@@ -125,9 +134,9 @@ export function KnowledgeItemEditDialog({ item, onClose, onSave, onDelete }: Pro
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-4">
-              {isFact ? (
+              {nameEditable ? (
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="knowledge-edit-item-name">Name</Label>
+                  <Label htmlFor="knowledge-edit-item-name">{labels.primary}</Label>
                   <Input
                     id="knowledge-edit-item-name"
                     value={name}
@@ -136,18 +145,26 @@ export function KnowledgeItemEditDialog({ item, onClose, onSave, onDelete }: Pro
                 </div>
               ) : (
                 <div className="flex flex-col gap-1.5">
-                  <Label>File</Label>
+                  <Label>{labels.primary}</Label>
                   <p className="text-sm font-medium text-foreground">{item.name}</p>
                 </div>
               )}
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="knowledge-edit-item-body">{isFact ? "Fact" : "Description"}</Label>
+                <Label htmlFor="knowledge-edit-item-body">{labels.secondary}</Label>
                 <Textarea
                   id="knowledge-edit-item-body"
                   value={body}
                   onChange={(event) => setBody(event.target.value)}
-                  rows={isFact ? 7 : 4}
-                  placeholder={isFact ? "What should the agent know?" : "What is in this file?"}
+                  rows={item.type === "fact" ? 7 : 4}
+                  placeholder={
+                    item.type === "template"
+                      ? "The reply the agent should send verbatim."
+                      : item.type === "handoff"
+                        ? "When should a human take over?"
+                        : item.type === "fact"
+                          ? "What should the agent know?"
+                          : "What is in this file?"
+                  }
                 />
               </div>
             </div>

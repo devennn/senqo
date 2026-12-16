@@ -9,8 +9,6 @@ import {
 import type {
   AgentConfigRecord,
   WorkspaceCustomToolListItem,
-  WorkspaceHandoffTopicGroupSummary,
-  WorkspaceResponseTemplateGroupSummary,
   WorkspaceSkillDefinitionRecord,
 } from "@/types/repositories";
 import type { AgentConfigConnectionOption, AgentConfigFormSectionDirtyState } from "@/types/ui";
@@ -36,10 +34,10 @@ type Args = {
   connections: AgentConfigConnectionOption[];
   availableTools: WorkspaceCustomToolListItem[];
   availableSkills: WorkspaceSkillDefinitionRecord[];
-  responseTemplateGroups: WorkspaceResponseTemplateGroupSummary[];
   facts: KnowledgeItem[];
   files: KnowledgeItem[];
-  handoffTopicGroups: WorkspaceHandoffTopicGroupSummary[];
+  templates: KnowledgeItem[];
+  handoffTopics: KnowledgeItem[];
 };
 
 const emptySections: AgentConfigFormSectionDirtyState = {
@@ -60,10 +58,10 @@ export function useAgentConfigFormDirty({
   connections,
   availableTools,
   availableSkills,
-  responseTemplateGroups,
   facts,
   files,
-  handoffTopicGroups,
+  templates,
+  handoffTopics,
 }: Args): {
   formRef: RefObject<HTMLFormElement | null>;
   isDirty: boolean;
@@ -76,6 +74,8 @@ export function useAgentConfigFormDirty({
 
   const contextGroupOptions = useMemo(() => facts.map((fact) => ({ id: fact.groupId })), [facts]);
   const assetGroupOptions = useMemo(() => files.map((file) => ({ id: file.groupId })), [files]);
+  const templateGroupOptions = useMemo(() => templates.map((t) => ({ id: t.groupId })), [templates]);
+  const handoffGroupOptions = useMemo(() => handoffTopics.map((t) => ({ id: t.groupId })), [handoffTopics]);
 
   const baseline = useMemo(
     () =>
@@ -84,20 +84,20 @@ export function useAgentConfigFormDirty({
         connections,
         availableTools,
         availableSkills,
-        responseTemplateGroups,
+        responseTemplateGroups: templateGroupOptions,
         contextGroupOptions,
         assetGroupOptions,
-        handoffTopicGroups,
+        handoffTopicGroups: handoffGroupOptions,
       }),
     [
       agent,
       connections,
       availableTools,
       availableSkills,
-      responseTemplateGroups,
+      templateGroupOptions,
       contextGroupOptions,
       assetGroupOptions,
-      handoffTopicGroups,
+      handoffGroupOptions,
     ],
   );
 

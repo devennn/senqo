@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { ExternalLink, Paperclip, ScrollText } from "lucide-react";
+import { ExternalLink, MessagesSquare, Paperclip, ScrollText, User } from "lucide-react";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   type KnowledgeItem,
@@ -12,6 +12,8 @@ const TYPE_ICONS: Record<KnowledgeItemType, LucideIcon> = {
   fact: ScrollText,
   file: Paperclip,
   reference: ExternalLink,
+  template: MessagesSquare,
+  handoff: User,
 };
 
 function TypeIconSquare({ type }: { type: KnowledgeItemType }) {

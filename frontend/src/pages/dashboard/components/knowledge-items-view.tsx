@@ -79,13 +79,21 @@ export function KnowledgeItemsView({
     name: string,
     body: string,
   ): Promise<KnowledgeActionResult> {
-    return item.type === "fact"
-      ? actions.updateFact(item, name, body)
-      : actions.updateFileDescription(item, body);
+    if (item.type === "fact") return actions.updateFact(item, name, body);
+    if (item.type === "template") return actions.updateTemplate(item, name, body);
+    if (item.type === "handoff") return actions.updateHandoffTopic(item, name, body);
+    return actions.updateFileDescription(item, body);
   }
 
   async function handleDelete(item: KnowledgeItem): Promise<KnowledgeActionResult> {
-    const result = item.type === "fact" ? await actions.deleteFact(item) : await actions.deleteFile(item);
+    const result =
+      item.type === "fact"
+        ? await actions.deleteFact(item)
+        : item.type === "template"
+          ? await actions.deleteTemplate(item)
+          : item.type === "handoff"
+            ? await actions.deleteHandoffTopic(item)
+            : await actions.deleteFile(item);
     // Deleting strips the group from agent attach lists, so refresh usage info too.
     if (result.ok) await reloadAgents();
     return result;

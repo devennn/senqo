@@ -6,7 +6,12 @@ import {
   workspaceAssetGroups,
   workspaceContextEntries,
   workspaceContextGroups,
+  workspaceHandoffTopicEntries,
+  workspaceHandoffTopicGroups,
+  workspaceResponseTemplateEntries,
+  workspaceResponseTemplateGroups,
 } from "../db/schema/index.js";
+import type { AgentConfigRecord } from "../types/repositories.js";
 
 const scope = "KnowledgeGroupsFlattener";
 
@@ -16,7 +21,29 @@ const FLATTEN_ADVISORY_LOCK_KEY = 821_473_001;
 const CONTEXT_GROUP_NAME_MAX_LEN = 120;
 const ASSET_GROUP_NAME_MAX_LEN = 120;
 
-type AttachKind = "context" | "asset";
+type AttachKind = "context" | "asset" | "template" | "handoff";
+
+function attachListFor(kind: AttachKind, agent: AgentConfigRecord): string[] {
+  const raw =
+    kind === "context"
+      ? agent.context_groups
+      : kind === "asset"
+        ? agent.asset_groups
+        : kind === "template"
+          ? agent.response_template_groups
+          : agent.handoff_topic_groups;
+  return Array.isArray(raw) ? raw.map((x) => String(x)) : [];
+}
+
+function attachUpdateFor(
+  kind: AttachKind,
+  groupIds: string[],
+): { contextGroups: string[] } | { assetGroups: string[] } | { responseTemplateGroups: string[] } | { handoffTopicGroups: string[] } {
+  if (kind === "context") return { contextGroups: groupIds };
+  if (kind === "asset") return { assetGroups: groupIds };
+  if (kind === "template") return { responseTemplateGroups: groupIds };
+  return { handoffTopicGroups: groupIds };
+}
 
 function contextGroupName(title: string): string {
   const trimmed = title.trim();
@@ -72,6 +99,35 @@ export async function flattenLegacyKnowledgeGroups(): Promise<{
       splitGroups += 1;
     }
 
+    // Response templates and handoff topics flatten the same way so every knowledge
+    // kind attaches per item. Handoff per-topic settings live on agent configs, not
+    // the group, so nothing else moves.
+    const multiTemplateGroups = await db
+      .select({ id: workspaceResponseTemplateGroups.id, workspaceId: workspaceResponseTemplateGroups.workspaceId })
+      .from(workspaceResponseTemplateGroups)
+      .leftJoin(workspaceResponseTemplateEntries, eq(workspaceResponseTemplateEntries.groupId, workspaceResponseTemplateGroups.id))
+      .groupBy(workspaceResponseTemplateGroups.id, workspaceResponseTemplateGroups.workspaceId)
+      .having(sql`count(${workspaceResponseTemplateEntries.id}) > 1`);
+
+    for (const group of multiTemplateGroups) {
+      const remap = await flattenTemplateGroup(group.workspaceId, group.id);
+      remappedAgents += remap;
+      splitGroups += 1;
+    }
+
+    const multiHandoffGroups = await db
+      .select({ id: workspaceHandoffTopicGroups.id, workspaceId: workspaceHandoffTopicGroups.workspaceId })
+      .from(workspaceHandoffTopicGroups)
+      .leftJoin(workspaceHandoffTopicEntries, eq(workspaceHandoffTopicEntries.groupId, workspaceHandoffTopicGroups.id))
+      .groupBy(workspaceHandoffTopicGroups.id, workspaceHandoffTopicGroups.workspaceId)
+      .having(sql`count(${workspaceHandoffTopicEntries.id}) > 1`);
+
+    for (const group of multiHandoffGroups) {
+      const remap = await flattenHandoffGroup(group.workspaceId, group.id);
+      remappedAgents += remap;
+      splitGroups += 1;
+    }
+
     console.info(
       `[${scope}/flattenLegacyKnowledgeGroups] Success: splitGroups=${splitGroups} remappedAgents=${remappedAgents}`,
     );
@@ -117,8 +173,7 @@ async function flattenContextGroup(workspaceId: string, groupId: string): Promis
 }
 
 /** Moves each asset into its own named group and returns the new group ids. */
-async function flattenAssetGroup(workspaceId: string, groupId: string): Promise<number> {
-  const assets = await db
+async function flattenAssetGroup(workspaceId: string, groupId: string): Promise<number> {  const assets = await db
     .select({ id: agentAssets.id, fileName: agentAssets.fileName })
     .from(agentAssets)
     .where(eq(agentAssets.groupId, groupId));
@@ -160,15 +215,14 @@ async function remapAgentAttachment(
   let remapped = 0;
 
   for (const agent of agents) {
-    const current = kind === "context" ? agent.context_groups : agent.asset_groups;
-    const attached = Array.isArray(current) ? current : [];
+    const attached = attachListFor(kind, agent);
     if (!attached.includes(oldGroupId)) continue;
 
     const next = [...new Set(attached.flatMap((id) => (id === oldGroupId ? newGroupIds : [id])))];
     try {
       await db
         .update(agentConfigs)
-        .set(kind === "context" ? { contextGroups: next } : { assetGroups: next })
+        .set(attachUpdateFor(kind, next))
         .where(
           and(
             eq(agentConfigs.id, agent.id),
@@ -185,5 +239,69 @@ async function remapAgentAttachment(
   console.info(
     `[${scope}/remapAgentAttachment] Success: workspaceId=${workspaceId} kind=${kind} oldGroupId=${oldGroupId}`,
   );
+  return remapped;
+}
+
+/** Moves each template entry into its own named group and returns the new group ids. */
+async function flattenTemplateGroup(workspaceId: string, groupId: string): Promise<number> {
+  const entries = await db
+    .select({ id: workspaceResponseTemplateEntries.id, question: workspaceResponseTemplateEntries.title })
+    .from(workspaceResponseTemplateEntries)
+    .where(eq(workspaceResponseTemplateEntries.groupId, groupId));
+
+  if (entries.length === 0) {
+    await db.delete(workspaceResponseTemplateGroups).where(eq(workspaceResponseTemplateGroups.id, groupId));
+    return 0;
+  }
+
+  const newGroupIds: string[] = [];
+  for (const entry of entries) {
+    const [created] = await db
+      .insert(workspaceResponseTemplateGroups)
+      .values({ workspaceId, name: contextGroupName(entry.question) })
+      .returning({ id: workspaceResponseTemplateGroups.id });
+    if (!created) continue;
+    newGroupIds.push(created.id);
+    await db
+      .update(workspaceResponseTemplateEntries)
+      .set({ groupId: created.id })
+      .where(eq(workspaceResponseTemplateEntries.id, entry.id));
+  }
+
+  if (newGroupIds.length === 0) return 0;
+  const remapped = await remapAgentAttachment(workspaceId, "template", groupId, newGroupIds);
+  await db.delete(workspaceResponseTemplateGroups).where(eq(workspaceResponseTemplateGroups.id, groupId));
+  return remapped;
+}
+
+/** Moves each handoff topic into its own named group and returns the new group ids. */
+async function flattenHandoffGroup(workspaceId: string, groupId: string): Promise<number> {
+  const entries = await db
+    .select({ id: workspaceHandoffTopicEntries.id, topic: workspaceHandoffTopicEntries.title })
+    .from(workspaceHandoffTopicEntries)
+    .where(eq(workspaceHandoffTopicEntries.groupId, groupId));
+
+  if (entries.length === 0) {
+    await db.delete(workspaceHandoffTopicGroups).where(eq(workspaceHandoffTopicGroups.id, groupId));
+    return 0;
+  }
+
+  const newGroupIds: string[] = [];
+  for (const entry of entries) {
+    const [created] = await db
+      .insert(workspaceHandoffTopicGroups)
+      .values({ workspaceId, name: contextGroupName(entry.topic) })
+      .returning({ id: workspaceHandoffTopicGroups.id });
+    if (!created) continue;
+    newGroupIds.push(created.id);
+    await db
+      .update(workspaceHandoffTopicEntries)
+      .set({ groupId: created.id })
+      .where(eq(workspaceHandoffTopicEntries.id, entry.id));
+  }
+
+  if (newGroupIds.length === 0) return 0;
+  const remapped = await remapAgentAttachment(workspaceId, "handoff", groupId, newGroupIds);
+  await db.delete(workspaceHandoffTopicGroups).where(eq(workspaceHandoffTopicGroups.id, groupId));
   return remapped;
 }

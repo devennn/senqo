@@ -80,7 +80,7 @@ describe("resolveKnowledgeRefLinks", () => {
     ]);
   });
 
-  // Template entry deep-link includes tab + expand params.
+  // Template entry deep-link opens the item on the flat Knowledge page.
   it("returns template entry deep-link when the entry still exists", async () => {
     mockGetTemplateEntry.mockResolvedValue({ id: "tpl-e1", groupId: "tpl-g1" });
     const { resolveKnowledgeRefLinks } = await import("./knowledge-ref-links.js");
@@ -91,12 +91,12 @@ describe("resolveKnowledgeRefLinks", () => {
       {
         kind: "template",
         id: "tpl-e1",
-        href: "/knowledge?tab=templates&templateGroupId=tpl-g1&templateEntryId=tpl-e1",
+        href: "/knowledge?item=tpl-e1",
       },
     ]);
   });
 
-  // Handoff topic deep-link expands the topic card.
+  // Handoff topic deep-link opens the topic item on the flat Knowledge page.
   it("returns handoff entry deep-link when the topic still exists", async () => {
     mockGetHandoffEntry.mockResolvedValue({ id: "ho-e1", groupId: "ho-g1" });
     const { resolveKnowledgeRefLinks } = await import("./knowledge-ref-links.js");
@@ -107,7 +107,7 @@ describe("resolveKnowledgeRefLinks", () => {
       {
         kind: "handoff",
         id: "ho-e1",
-        href: "/knowledge?tab=handoff&handoffGroupId=ho-g1&handoffEntryId=ho-e1",
+        href: "/knowledge?item=ho-e1",
       },
     ]);
   });

@@ -4,27 +4,30 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { InlineHelpHint } from "@/components/ui/inline-help-hint";
 import { AgentAttachCheckboxList } from "@/pages/dashboard/components/agent-attach-checkbox-list";
-import type { AgentHandoffTopicGroupsFieldsProps } from "@/types/ui";
+import type { AgentHandoffTopicAttachFieldsProps } from "@/types/ui";
 
+/** Attach individual handoff topics to an agent; legacy imported bundles attach as a set. */
 export function AgentHandoffTopicGroupsFields({
-  groups,
+  topics,
   selectedIds,
-  handoffTabHref,
+  knowledgeHref,
+  attachItemsLoading,
   subsectionDirty,
   saving,
-}: AgentHandoffTopicGroupsFieldsProps) {
+}: AgentHandoffTopicAttachFieldsProps) {
   return (
     <fieldset className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Label className="flex shrink-0 items-center gap-2">
             <Users className="size-3.5 text-muted-foreground" />
-            Topics that need a human
+            Handoff topics
           </Label>
-          <InlineHelpHint label="About handing off conversations">
+          <InlineHelpHint label="About handoff topics">
             <p>
-              Situations where this agent should switch the chat to a teammate. Selected topic groups are
-              included in the agent prompt. Add or edit topics on the Human handoff tab.
+              Escalations that transfer the conversation to a human, with the topic passed to
+              `handoff_to_human`. Notify teammates per agent below; manage topics on the Knowledge
+              page.
             </p>
           </InlineHelpHint>
         </div>
@@ -34,26 +37,31 @@ export function AgentHandoffTopicGroupsFields({
           </Button>
         ) : null}
       </div>
-      {groups.length > 0 ? (
+      {attachItemsLoading ? (
+        <>
+          {[...selectedIds].map((id) => (
+            <input key={id} type="hidden" name="handoffTopicGroups" value={id} />
+          ))}
+          <p className="text-xs text-muted-foreground">Loading topics…</p>
+        </>
+      ) : topics.length > 0 ? (
         <AgentAttachCheckboxList
           fieldName="handoffTopicGroups"
-          items={groups.map((group) => ({
-            id: group.id,
-            name: group.name,
-            hint: `${group.entry_count} ${group.entry_count === 1 ? "topic" : "topics"}`,
+          items={topics.map((topic) => ({
+            id: topic.id,
+            value: topic.groupId,
+            name: topic.name,
+            hint: topic.singleton ? undefined : "Attaches with its import group",
           }))}
           selectedIds={selectedIds}
         />
       ) : (
         <p className="text-xs text-muted-foreground">
-          None yet. Open the{" "}
-          <Link
-            to={handoffTabHref}
-            className="font-medium text-primary underline-offset-4 hover:underline"
-          >
-            Human handoff
+          None yet. Add handoff topics on the{" "}
+          <Link to={knowledgeHref} className="font-medium text-primary underline-offset-4 hover:underline">
+            Knowledge
           </Link>{" "}
-          tab to add topic groups, then return here to attach them.
+          page, then return here to attach them.
         </p>
       )}
     </fieldset>
