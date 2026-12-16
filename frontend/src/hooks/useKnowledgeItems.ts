@@ -108,15 +108,34 @@ export function useKnowledgeItems(options: UseKnowledgeItemsOptions): {
   const loadItem = useCallback(
     async (itemId: string): Promise<KnowledgeItem | null> => {
       try {
-        type FactRecord = Extract<KnowledgeItemsResponse["items"][number], { itemType: "fact" }>;
-        type FileRecord = Extract<KnowledgeItemsResponse["items"][number], { itemType: "file" }>;
+        // The single-item endpoint returns raw fact/file records without a
+        // discriminator; tag them before mapping so facts never render as files.
+        type FactRecord = {
+          entryId: string;
+          groupId: string;
+          groupName: string;
+          singleton: boolean;
+          name: string;
+          body: string;
+          updatedAt: string;
+        };
+        type FileRecord = {
+          id: string;
+          groupId: string;
+          kind: "file" | "doc";
+          name: string;
+          description: string;
+          mimeType: string;
+          updatedAt: string;
+          singleton: boolean;
+        };
         const data = await api.get<{ fact: FactRecord | null; file: FileRecord | null }>(
           `/api/user/knowledge-items/${itemId}`,
           { workspaceId },
         );
         const recordItems: KnowledgeItemsResponse["items"] = [];
-        if (data.fact) recordItems.push(data.fact);
-        if (data.file) recordItems.push(data.file);
+        if (data.fact) recordItems.push({ itemType: "fact", ...data.fact });
+        if (data.file) recordItems.push({ itemType: "file", ...data.file });
         const [item] = mapKnowledgeItemsResponse(
           { items: recordItems, total: recordItems.length, attentionTotal: 0 },
           agents,
