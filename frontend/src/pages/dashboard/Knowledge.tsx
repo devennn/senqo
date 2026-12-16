@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, MessagesSquare, Paperclip, Plus, ScrollText, User } from "lucide-react";
 import { useKnowledge } from "@/hooks/useKnowledge";
 import { useKnowledgeItems } from "@/hooks/useKnowledgeItems";
 import { KNOWLEDGE_ITEMS_UI_PAGE_SIZE } from "@/lib/knowledge-items";
@@ -98,11 +98,51 @@ export default function KnowledgePage() {
                       </Button>
                     }
                   />
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => setAddDialog("fact")}>Add fact</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => void handleAddDoc()}>Add doc or asset</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setAddDialog("template")}>Add reply template</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setAddDialog("handoff")}>Add handoff topic</DropdownMenuItem>
+                  <DropdownMenuContent align="end" className="min-w-72">
+                    <DropdownMenuItem onClick={() => setAddDialog("fact")}>
+                      <div className="flex min-w-0 flex-col gap-0.5 py-1">
+                        <span className="flex items-center gap-2 text-sm font-medium">
+                          <ScrollText className="size-4" aria-hidden />
+                          Add fact
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          Something the agent should know and repeat
+                        </span>
+                      </div>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void handleAddDoc()}>
+                      <div className="flex min-w-0 flex-col gap-0.5 py-1">
+                        <span className="flex items-center gap-2 text-sm font-medium">
+                          <Paperclip className="size-4" aria-hidden />
+                          Add doc or asset
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          Upload a file or link one from Google Drive
+                        </span>
+                      </div>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setAddDialog("template")}>
+                      <div className="flex min-w-0 flex-col gap-0.5 py-1">
+                        <span className="flex items-center gap-2 text-sm font-medium">
+                          <MessagesSquare className="size-4" aria-hidden />
+                          Add reply template
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          A question and the exact reply to send
+                        </span>
+                      </div>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setAddDialog("handoff")}>
+                      <div className="flex min-w-0 flex-col gap-0.5 py-1">
+                        <span className="flex items-center gap-2 text-sm font-medium">
+                          <User className="size-4" aria-hidden />
+                          Add handoff topic
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          When a human should take over the chat
+                        </span>
+                      </div>
+                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
                 <KnowledgeImportDocsButton
