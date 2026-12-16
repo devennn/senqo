@@ -39,8 +39,8 @@ describe("agentConnectionSectionDirty", () => {
       availableTools: [],
       availableSkills: [],
       responseTemplateGroups: [],
-      workspaceContextGroups: [],
-      workspaceAssetGroups: [],
+      contextGroupOptions: [],
+      assetGroupOptions: [],
       handoffTopicGroups: [],
     });
     expect(
@@ -61,8 +61,8 @@ describe("agentConnectionSectionDirty", () => {
       availableTools: [],
       availableSkills: [],
       responseTemplateGroups: [],
-      workspaceContextGroups: [],
-      workspaceAssetGroups: [],
+      contextGroupOptions: [],
+      assetGroupOptions: [],
       handoffTopicGroups: [],
     });
     expect(

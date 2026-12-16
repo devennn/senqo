@@ -45,8 +45,8 @@ describe("agent handoff topic snapshot helpers", () => {
       availableTools: [],
       availableSkills: [],
       responseTemplateGroups: [],
-      workspaceContextGroups: [],
-      workspaceAssetGroups: [],
+      contextGroupOptions: [],
+      assetGroupOptions: [],
       handoffTopicGroups: [handoffGroup],
     });
     expect(baseline.handoffTopicGroups).toEqual(["hg1"]);
@@ -60,8 +60,8 @@ describe("agent handoff topic snapshot helpers", () => {
       availableTools: [],
       availableSkills: [],
       responseTemplateGroups: [],
-      workspaceContextGroups: [],
-      workspaceAssetGroups: [],
+      contextGroupOptions: [],
+      assetGroupOptions: [],
       handoffTopicGroups: [handoffGroup],
     });
     expect(
@@ -81,8 +81,8 @@ describe("agent handoff topic snapshot helpers", () => {
       availableTools: [],
       availableSkills: [],
       responseTemplateGroups: [],
-      workspaceContextGroups: [],
-      workspaceAssetGroups: [],
+      contextGroupOptions: [],
+      assetGroupOptions: [],
       handoffTopicGroups: [handoffGroup],
     });
     const b = { ...a, handoffTopicGroups: [] as const };

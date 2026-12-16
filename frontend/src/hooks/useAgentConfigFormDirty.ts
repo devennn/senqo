@@ -9,13 +9,12 @@ import {
 import type {
   AgentConfigRecord,
   WorkspaceCustomToolListItem,
-  WorkspaceAssetGroupSummary,
-  WorkspaceContextGroupSummary,
   WorkspaceHandoffTopicGroupSummary,
   WorkspaceResponseTemplateGroupSummary,
   WorkspaceSkillDefinitionRecord,
 } from "@/types/repositories";
 import type { AgentConfigConnectionOption, AgentConfigFormSectionDirtyState } from "@/types/ui";
+import type { KnowledgeItem } from "@/lib/knowledge-items";
 import {
   agentAutoAssignSectionDirty,
   agentConfigFormSnapshotsEqual,
@@ -38,8 +37,8 @@ type Args = {
   availableTools: WorkspaceCustomToolListItem[];
   availableSkills: WorkspaceSkillDefinitionRecord[];
   responseTemplateGroups: WorkspaceResponseTemplateGroupSummary[];
-  workspaceContextGroups: WorkspaceContextGroupSummary[];
-  workspaceAssetGroups: WorkspaceAssetGroupSummary[];
+  facts: KnowledgeItem[];
+  files: KnowledgeItem[];
   handoffTopicGroups: WorkspaceHandoffTopicGroupSummary[];
 };
 
@@ -62,8 +61,8 @@ export function useAgentConfigFormDirty({
   availableTools,
   availableSkills,
   responseTemplateGroups,
-  workspaceContextGroups,
-  workspaceAssetGroups,
+  facts,
+  files,
   handoffTopicGroups,
 }: Args): {
   formRef: RefObject<HTMLFormElement | null>;
@@ -75,6 +74,9 @@ export function useAgentConfigFormDirty({
   const [isDirty, setIsDirty] = useState(false);
   const [sectionDirty, setSectionDirty] = useState<AgentConfigFormSectionDirtyState>(emptySections);
 
+  const contextGroupOptions = useMemo(() => facts.map((fact) => ({ id: fact.groupId })), [facts]);
+  const assetGroupOptions = useMemo(() => files.map((file) => ({ id: file.groupId })), [files]);
+
   const baseline = useMemo(
     () =>
       buildAgentConfigFormBaseline({
@@ -83,8 +85,8 @@ export function useAgentConfigFormDirty({
         availableTools,
         availableSkills,
         responseTemplateGroups,
-        workspaceContextGroups,
-        workspaceAssetGroups,
+        contextGroupOptions,
+        assetGroupOptions,
         handoffTopicGroups,
       }),
     [
@@ -93,8 +95,8 @@ export function useAgentConfigFormDirty({
       availableTools,
       availableSkills,
       responseTemplateGroups,
-      workspaceContextGroups,
-      workspaceAssetGroups,
+      contextGroupOptions,
+      assetGroupOptions,
       handoffTopicGroups,
     ],
   );

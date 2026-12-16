@@ -1,12 +1,11 @@
 import type {
   AgentConfigRecord,
   WorkspaceCustomToolListItem,
-  WorkspaceAssetGroupSummary,
-  WorkspaceContextGroupSummary,
   WorkspaceHandoffTopicGroupSummary,
   WorkspaceResponseTemplateGroupSummary,
   WorkspaceSkillDefinitionRecord,
 } from "./repositories";
+import type { KnowledgeItem } from "@/lib/knowledge-items";
 
 /** Layout mode for `PageLoader` (`components/ui/spinner`). */
 export type PageLoaderLayout = "main" | "agentTabPanel";
@@ -70,8 +69,9 @@ export type AgentConfigFormProps = {
   availableTools: WorkspaceCustomToolListItem[];
   availableSkills: WorkspaceSkillDefinitionRecord[];
   responseTemplateGroups: WorkspaceResponseTemplateGroupSummary[];
-  workspaceContextGroups: WorkspaceContextGroupSummary[];
-  workspaceAssetGroups: WorkspaceAssetGroupSummary[];
+  facts: KnowledgeItem[];
+  files: KnowledgeItem[];
+  attachItemsLoading: boolean;
   handoffTopicGroups: WorkspaceHandoffTopicGroupSummary[];
   onSaved?: () => void;
 };
@@ -115,8 +115,9 @@ export type AgentConfigKnowledgeCapabilityFieldsProps = {
   availableTools: WorkspaceCustomToolListItem[];
   availableSkills: WorkspaceSkillDefinitionRecord[];
   responseTemplateGroups: WorkspaceResponseTemplateGroupSummary[];
-  workspaceContextGroups: WorkspaceContextGroupSummary[];
-  workspaceAssetGroups: WorkspaceAssetGroupSummary[];
+  facts: KnowledgeItem[];
+  files: KnowledgeItem[];
+  attachItemsLoading: boolean;
   handoffTopicGroups: WorkspaceHandoffTopicGroupSummary[];
   selectedTools: Set<string>;
   selectedSkills: Set<string>;
@@ -125,8 +126,7 @@ export type AgentConfigKnowledgeCapabilityFieldsProps = {
   selectedAssetGroups: Set<string>;
   selectedHandoffTopicGroups: Set<string>;
   templatesTabHref: string;
-  contextTabHref: string;
-  assetsTabHref: string;
+  knowledgeHref: string;
   handoffTabHref: string;
   toolsTabHref: string;
   workspaceContextDirty: boolean;
@@ -144,10 +144,11 @@ export type AgentConfigSubsectionInlineSaveProps = {
   saving: boolean;
 };
 
-export type AgentWorkspaceContextGroupsFieldsProps = {
-  groups: WorkspaceContextGroupSummary[];
+export type AgentFactsAttachFieldsProps = {
+  facts: KnowledgeItem[];
   selectedIds: Set<string>;
-  contextTabHref: string;
+  knowledgeHref: string;
+  attachItemsLoading: boolean;
 } & AgentConfigSubsectionInlineSaveProps;
 
 export type AgentResponseTemplateGroupsFieldsProps = {
@@ -162,10 +163,11 @@ export type AgentHandoffTopicGroupsFieldsProps = {
   handoffTabHref: string;
 } & AgentConfigSubsectionInlineSaveProps;
 
-export type AgentAssetGroupsFieldsProps = {
-  groups: WorkspaceAssetGroupSummary[];
+export type AgentFilesAttachFieldsProps = {
+  files: KnowledgeItem[];
   selectedIds: Set<string>;
-  assetsTabHref: string;
+  knowledgeHref: string;
+  attachItemsLoading: boolean;
 } & AgentConfigSubsectionInlineSaveProps;
 
 export type AgentToolsFieldsProps = {

@@ -3,7 +3,10 @@ import { AGENT_ATTACH_UI_PAGE_SIZE } from "@/lib/agent-attach-limits";
 import { TablePagination } from "@/pages/dashboard/components/table-pagination";
 
 export type AgentAttachCheckboxItem = {
+  /** Unique row key; several rows may share one backing group value. */
   id: string;
+  /** FormData value; defaults to id. Rows sharing a value toggle together. */
+  value?: string;
   name: string;
   hint?: string;
 };
@@ -25,14 +28,15 @@ export function AgentAttachCheckboxList({ fieldName, items, selectedIds }: Props
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(() => new Set(selectedIds));
 
+  const valueFor = (item: AgentAttachCheckboxItem): string => item.value ?? item.id;
   const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
   const safePage = Math.min(Math.max(page, 1), totalPages);
   const startOffset = (safePage - 1) * pageSize;
   const pageItems = items.slice(startOffset, startOffset + pageSize);
-  const itemIds = new Set(items.map((item) => item.id));
-  const pageIds = new Set(pageItems.map((item) => item.id));
+  const values = new Set(items.map(valueFor));
+  const pageValues = new Set(pageItems.map(valueFor));
   const offPageSelectedIds = [...selected].filter(
-    (id) => itemIds.has(id) && !pageIds.has(id),
+    (id) => values.has(id) && !pageValues.has(id),
   );
 
   function toggleItem(id: string, checked: boolean) {
@@ -56,9 +60,9 @@ export function AgentAttachCheckboxList({ fieldName, items, selectedIds }: Props
               type="checkbox"
               className="shrink-0"
               name={fieldName}
-              value={item.id}
-              checked={selected.has(item.id)}
-              onChange={(event) => toggleItem(item.id, event.target.checked)}
+              value={valueFor(item)}
+              checked={selected.has(valueFor(item))}
+              onChange={(event) => toggleItem(valueFor(item), event.target.checked)}
             />
             <span className="flex min-w-0 flex-1 flex-col overflow-hidden">
               <span className="truncate font-medium">{item.name}</span>

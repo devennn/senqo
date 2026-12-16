@@ -18,8 +18,9 @@ export function AgentConfigForm({
   availableTools,
   availableSkills,
   responseTemplateGroups,
-  workspaceContextGroups,
-  workspaceAssetGroups,
+  facts,
+  files,
+  attachItemsLoading,
   handoffTopicGroups,
   onSaved,
 }: AgentConfigFormProps) {
@@ -33,8 +34,8 @@ export function AgentConfigForm({
     availableTools,
     availableSkills,
     responseTemplateGroups,
-    workspaceContextGroups,
-    workspaceAssetGroups,
+    facts,
+    files,
     handoffTopicGroups,
   });
   useTransientBooleanReset(saved, setSaved, TRANSIENT_SUCCESS_FEEDBACK_MS);
@@ -49,13 +50,14 @@ export function AgentConfigForm({
       await api.put(`/api/user/agents/${agent.id}`, {
         profileName: String(fd.get("profileName") ?? ""),
         behavior: String(fd.get("behavior") ?? ""),
-        tools: fd.getAll("tools").map(String),
-        skills: fd.getAll("skills").map(String),
-        responseTemplateGroups: fd.getAll("responseTemplateGroups").map(String),
-        contextGroups: fd.getAll("contextGroups").map(String),
-        assetGroups: fd.getAll("assetGroups").map(String),
-        handoffTopicGroups: fd.getAll("handoffTopicGroups").map(String),
-        attachedConnectionIds: fd.getAll("attachedConnectionIds").map(String),
+        tools: [...new Set(fd.getAll("tools").map(String))],
+        skills: [...new Set(fd.getAll("skills").map(String))],
+        responseTemplateGroups: [...new Set(fd.getAll("responseTemplateGroups").map(String))],
+        // Bundle rows share one backing group id, so FormData can carry duplicates.
+        contextGroups: [...new Set(fd.getAll("contextGroups").map(String))],
+        assetGroups: [...new Set(fd.getAll("assetGroups").map(String))],
+        handoffTopicGroups: [...new Set(fd.getAll("handoffTopicGroups").map(String))],
+        attachedConnectionIds: [...new Set(fd.getAll("attachedConnectionIds").map(String))],
         autoAssignConversationLabels: fd.get("autoAssignConversationLabels") === "on",
       });
       setSaved(true);
@@ -114,8 +116,9 @@ export function AgentConfigForm({
             availableTools={availableTools}
             availableSkills={availableSkills}
             responseTemplateGroups={responseTemplateGroups}
-            workspaceContextGroups={workspaceContextGroups}
-            workspaceAssetGroups={workspaceAssetGroups}
+            facts={facts}
+            files={files}
+            attachItemsLoading={attachItemsLoading}
             handoffTopicGroups={handoffTopicGroups}
           />
           <AgentConfigFormAutoAssignLabelsField

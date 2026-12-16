@@ -49,8 +49,8 @@ describe("useAgentConfigFormDirty helpers", () => {
       availableTools: [tool],
       availableSkills: [skill],
       responseTemplateGroups: [rtGroup],
-      workspaceContextGroups: [ctxGroup],
-      workspaceAssetGroups: [],
+      contextGroupOptions: [ctxGroup],
+      assetGroupOptions: [],
       handoffTopicGroups: [],
     });
     const changed = { ...baseline, profileName: "Different Name" };
@@ -66,8 +66,8 @@ describe("useAgentConfigFormDirty helpers", () => {
       availableTools: [tool],
       availableSkills: [skill],
       responseTemplateGroups: [rtGroup],
-      workspaceContextGroups: [ctxGroup],
-      workspaceAssetGroups: [],
+      contextGroupOptions: [ctxGroup],
+      assetGroupOptions: [],
       handoffTopicGroups: [],
     });
     expect(agentProfileNameDirty(baseline, { ...baseline })).toBe(false);
@@ -82,8 +82,8 @@ describe("useAgentConfigFormDirty helpers", () => {
       availableTools: [tool],
       availableSkills: [skill],
       responseTemplateGroups: [rtGroup],
-      workspaceContextGroups: [ctxGroup],
-      workspaceAssetGroups: [],
+      contextGroupOptions: [ctxGroup],
+      assetGroupOptions: [],
       handoffTopicGroups: [],
     });
     const changed = { ...baseline, behavior: "Changed" };

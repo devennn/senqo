@@ -318,3 +318,56 @@ export function useKnowledgeItems(options: UseKnowledgeItemsOptions): {
 
   return { items, total: response.total, attentionTotal: response.attentionTotal, loading, reload, actions, loadItem };
 }
+
+/**
+ * Loads every fact and file item (paged fetch loop) for UI surfaces that need the
+ * full library at once — e.g. agent profile attach lists. Facts and files are
+ * pre-split for convenience.
+ */
+export function useAllKnowledgeItems(agents: AgentConfigRecord[]): {
+  facts: KnowledgeItem[];
+  files: KnowledgeItem[];
+  loading: boolean;
+} {
+  const { workspaceId } = useWorkspace();
+  const [items, setItems] = useState<KnowledgeItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function run(): Promise<void> {
+      if (!workspaceId) {
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      const records: KnowledgeItemsResponse["items"] = [];
+      try {
+        for (let page = 1; page <= 25; page += 1) {
+          const params = new URLSearchParams({ page: String(page), pageSize: "100" });
+          const data = await api.get<KnowledgeItemsResponse>(
+            `/api/user/knowledge-items?${params.toString()}`,
+            { workspaceId },
+          );
+          const rows = data.items ?? [];
+          records.push(...rows);
+          const total = data.total ?? 0;
+          if (rows.length === 0 || page * 100 >= total) break;
+        }
+      } catch {
+        // Keep whatever loaded; the attach lists degrade to empty rather than failing.
+      }
+      if (cancelled) return;
+      setItems(mapKnowledgeItemsResponse({ items: records, total: records.length, attentionTotal: 0 }, agents));
+      setLoading(false);
+    }
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [workspaceId, agents]);
+
+  const facts = useMemo(() => items.filter((item) => item.type === "fact"), [items]);
+  const files = useMemo(() => items.filter((item) => item.type !== "fact"), [items]);
+  return { facts, files, loading };
+}

@@ -1,8 +1,6 @@
 import type {
   AgentConfigRecord,
   WorkspaceCustomToolListItem,
-  WorkspaceAssetGroupSummary,
-  WorkspaceContextGroupSummary,
   WorkspaceHandoffTopicGroupSummary,
   WorkspaceResponseTemplateGroupSummary,
   WorkspaceSkillDefinitionRecord,
@@ -11,6 +9,11 @@ import type { AgentConfigConnectionOption, AgentConfigFormNormalizedSnapshot } f
 
 function sortedCopy(values: string[]): readonly string[] {
   return [...values].sort((a, b) => a.localeCompare(b));
+}
+
+/** Rows sharing one backing group submit the same id twice; dirty math must stay duplicate-immune. */
+function sortedUnique(values: string[]): readonly string[] {
+  return sortedCopy([...new Set(values)]);
 }
 
 function stringArraysEqual(a: readonly string[], b: readonly string[]): boolean {
@@ -100,15 +103,17 @@ export function buildAgentConfigFormBaseline(input: {
   availableTools: WorkspaceCustomToolListItem[];
   availableSkills: WorkspaceSkillDefinitionRecord[];
   responseTemplateGroups: WorkspaceResponseTemplateGroupSummary[];
-  workspaceContextGroups: WorkspaceContextGroupSummary[];
-  workspaceAssetGroups: WorkspaceAssetGroupSummary[];
+  /** Attachable context group options (one per fact item). */
+  contextGroupOptions: ReadonlyArray<{ id: string }>;
+  /** Attachable asset group options (one per file/reference item). */
+  assetGroupOptions: ReadonlyArray<{ id: string }>;
   handoffTopicGroups: WorkspaceHandoffTopicGroupSummary[];
 }): AgentConfigFormNormalizedSnapshot {
   const configurableToolKeys = new Set(input.availableTools.map((t) => t.tool_key));
   const skillKeys = new Set(input.availableSkills.map((s) => s.skill_key));
   const templateGroupIds = new Set(input.responseTemplateGroups.map((g) => g.id));
-  const contextGroupIds = new Set(input.workspaceContextGroups.map((g) => g.id));
-  const assetGroupIds = new Set(input.workspaceAssetGroups.map((g) => g.id));
+  const contextGroupIds = new Set(input.contextGroupOptions.map((g) => g.id));
+  const assetGroupIds = new Set(input.assetGroupOptions.map((g) => g.id));
   const handoffGroupIds = new Set(input.handoffTopicGroups.map((g) => g.id));
   const attachedConnectionIds = sortedCopy(
     input.connections
@@ -153,14 +158,14 @@ export function readAgentConfigFormSnapshot(form: HTMLFormElement): AgentConfigF
   return {
     profileName: String(fd.get("profileName") ?? "").trim(),
     behavior: String(fd.get("behavior") ?? "").trim(),
-    tools: sortedCopy(fd.getAll("tools").map(String)),
-    skills: sortedCopy(fd.getAll("skills").map(String)),
-    responseTemplateGroups: sortedCopy(fd.getAll("responseTemplateGroups").map(String)),
-    workspaceContextGroups: sortedCopy(fd.getAll("contextGroups").map(String)),
-    assetGroups: sortedCopy(fd.getAll("assetGroups").map(String)),
-    handoffTopicGroups: sortedCopy(fd.getAll("handoffTopicGroups").map(String)),
-    handoffNotifyUserIds: sortedCopy(fd.getAll("handoffNotifyUserIds").map(String)),
-    attachedConnectionIds: sortedCopy(fd.getAll("attachedConnectionIds").map(String)),
+    tools: sortedUnique(fd.getAll("tools").map(String)),
+    skills: sortedUnique(fd.getAll("skills").map(String)),
+    responseTemplateGroups: sortedUnique(fd.getAll("responseTemplateGroups").map(String)),
+    workspaceContextGroups: sortedUnique(fd.getAll("contextGroups").map(String)),
+    assetGroups: sortedUnique(fd.getAll("assetGroups").map(String)),
+    handoffTopicGroups: sortedUnique(fd.getAll("handoffTopicGroups").map(String)),
+    handoffNotifyUserIds: sortedUnique(fd.getAll("handoffNotifyUserIds").map(String)),
+    attachedConnectionIds: sortedUnique(fd.getAll("attachedConnectionIds").map(String)),
     autoAssignConversationLabels: fd.get("autoAssignConversationLabels") === "on",
   };
 }
