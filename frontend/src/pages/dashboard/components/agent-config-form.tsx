@@ -17,11 +17,11 @@ export function AgentConfigForm({
   connections,
   availableTools,
   availableSkills,
-  responseTemplateGroups,
   facts,
   files,
+  templates,
+  handoffTopics,
   attachItemsLoading,
-  handoffTopicGroups,
   onSaved,
 }: AgentConfigFormProps) {
   const [saving, setSaving] = useState(false);
@@ -33,10 +33,10 @@ export function AgentConfigForm({
     connections,
     availableTools,
     availableSkills,
-    responseTemplateGroups,
     facts,
     files,
-    handoffTopicGroups,
+    templates,
+    handoffTopics,
   });
   useTransientBooleanReset(saved, setSaved, TRANSIENT_SUCCESS_FEEDBACK_MS);
 
@@ -53,7 +53,6 @@ export function AgentConfigForm({
         tools: [...new Set(fd.getAll("tools").map(String))],
         skills: [...new Set(fd.getAll("skills").map(String))],
         responseTemplateGroups: [...new Set(fd.getAll("responseTemplateGroups").map(String))],
-        // Bundle rows share one backing group id, so FormData can carry duplicates.
         contextGroups: [...new Set(fd.getAll("contextGroups").map(String))],
         assetGroups: [...new Set(fd.getAll("assetGroups").map(String))],
         handoffTopicGroups: [...new Set(fd.getAll("handoffTopicGroups").map(String))],
@@ -115,11 +114,11 @@ export function AgentConfigForm({
             wsPath={wsPath}
             availableTools={availableTools}
             availableSkills={availableSkills}
-            responseTemplateGroups={responseTemplateGroups}
             facts={facts}
             files={files}
+            templates={templates}
+            handoffTopics={handoffTopics}
             attachItemsLoading={attachItemsLoading}
-            handoffTopicGroups={handoffTopicGroups}
           />
           <AgentConfigFormAutoAssignLabelsField
             defaultChecked={agent.auto_assign_conversation_labels !== false}

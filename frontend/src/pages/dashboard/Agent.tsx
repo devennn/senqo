@@ -169,11 +169,11 @@ export default function AgentPage() {
                   agent={selectedAgent}
                   availableTools={data.tools}
                   availableSkills={data.skills}
-                  responseTemplateGroups={data.responseTemplateGroups}
                   facts={attachItems.facts}
                   files={attachItems.files}
+                  templates={attachItems.templates}
+                  handoffTopics={attachItems.handoffTopics}
                   attachItemsLoading={attachItems.loading}
-                  handoffTopicGroups={data.handoffTopicGroups}
                   connections={agentConnectionOptions}
                   onSaved={() => {
                     void reload();

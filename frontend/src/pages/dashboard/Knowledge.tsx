@@ -176,7 +176,7 @@ export default function KnowledgePage() {
               saveLabel="Save template"
               onClose={() => setAddDialog(null)}
               onSubmit={async (input) => {
-                const result = await actions.addTemplate(input);
+                const result = await actions.addTemplate({ question: input.name, answer: input.body });
                 if (result.ok) setAddDialog(null);
                 return result;
               }}
@@ -192,7 +192,7 @@ export default function KnowledgePage() {
               saveLabel="Save topic"
               onClose={() => setAddDialog(null)}
               onSubmit={async (input) => {
-                const result = await actions.addHandoffTopic(input);
+                const result = await actions.addHandoffTopic({ topic: input.name, description: input.body });
                 if (result.ok) setAddDialog(null);
                 return result;
               }}

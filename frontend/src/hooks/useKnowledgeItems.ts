@@ -493,6 +493,8 @@ export function useKnowledgeItems(options: UseKnowledgeItemsOptions): {
 export function useAllKnowledgeItems(agents: AgentConfigRecord[]): {
   facts: KnowledgeItem[];
   files: KnowledgeItem[];
+  templates: KnowledgeItem[];
+  handoffTopics: KnowledgeItem[];
   loading: boolean;
 } {
   const { workspaceId } = useWorkspace();
@@ -535,5 +537,7 @@ export function useAllKnowledgeItems(agents: AgentConfigRecord[]): {
 
   const facts = useMemo(() => items.filter((item) => item.type === "fact"), [items]);
   const files = useMemo(() => items.filter((item) => item.type !== "fact"), [items]);
-  return { facts, files, loading };
+  const templates = useMemo(() => items.filter((item) => item.type === "template"), [items]);
+  const handoffTopics = useMemo(() => items.filter((item) => item.type === "handoff"), [items]);
+  return { facts, files, templates, handoffTopics, loading };
 }
