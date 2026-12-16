@@ -20,12 +20,23 @@ import {
 } from "@/lib/knowledge-items";
 import { formatKnowledgeUpdatedAt, formatKnowledgeUpdatedAtTitle, isKnowledgeStale } from "@/lib/knowledge-updated-at";
 import type { KnowledgeActionResult } from "@/hooks/useKnowledgeItems";
+import { AddKnowledgeToEvalButton } from "@/pages/dashboard/evals/components/add-knowledge-to-eval-button";
+import { AgentHandoffAttachDialog } from "@/pages/dashboard/components/agent-handoff-attach-dialog";
+import type { AgentConfigRecord, WorkspaceHandoffTopicGroupSummary } from "@/types/repositories";
 
 type Props = {
   item: KnowledgeItem | null;
+  agents: AgentConfigRecord[];
   onClose: () => void;
   onSave: (item: KnowledgeItem, name: string, body: string) => Promise<KnowledgeActionResult>;
   onDelete: (item: KnowledgeItem) => Promise<KnowledgeActionResult>;
+  onReloadAgents: () => Promise<void>;
+};
+
+const EVAL_KINDS: Partial<Record<KnowledgeItem["type"], "context" | "template" | "handoff">> = {
+  fact: "context",
+  template: "template",
+  handoff: "handoff",
 };
 
 const FIELD_LABELS: Record<KnowledgeItem["type"], { primary: string; secondary: string }> = {
@@ -40,13 +51,24 @@ const FIELD_LABELS: Record<KnowledgeItem["type"], { primary: string; secondary: 
  * Edit dialog opened from a tile, with fields per item type. Save stays disabled
  * until something changed; delete asks for a second click.
  */
-export function KnowledgeItemEditDialog({ item, onClose, onSave, onDelete }: Props) {
+export function KnowledgeItemEditDialog({ item, agents, onClose, onSave, onDelete, onReloadAgents }: Props) {
   const [name, setName] = useState("");
   const [body, setBody] = useState("");
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [handoffSettingsOpen, setHandoffSettingsOpen] = useState(false);
+
+  const handoffGroupSummary: WorkspaceHandoffTopicGroupSummary | null =
+    item?.type === "handoff"
+      ? {
+          id: item.groupId,
+          name: item.name,
+          updated_at: item.updatedAt,
+          entry_count: item.groupItemCount,
+        }
+      : null;
 
   useEffect(() => {
     setName(item?.name ?? "");
@@ -170,15 +192,35 @@ export function KnowledgeItemEditDialog({ item, onClose, onSave, onDelete }: Pro
             </div>
             {error ? <p className="text-xs text-destructive">{error}</p> : null}
             <DialogFooter className="items-center gap-2 sm:justify-between">
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                disabled={saving || deleting}
-                onClick={() => void handleDelete()}
-              >
-                {deleting ? "Deleting…" : confirmDelete ? "Confirm delete" : "Delete"}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  disabled={saving || deleting}
+                  onClick={() => void handleDelete()}
+                >
+                  {deleting ? "Deleting…" : confirmDelete ? "Confirm delete" : "Delete"}
+                </Button>
+                {item && EVAL_KINDS[item.type] ? (
+                  <AddKnowledgeToEvalButton
+                    kind={EVAL_KINDS[item.type]!}
+                    entryId={item.id}
+                    disabled={saving || deleting}
+                  />
+                ) : null}
+                {item?.type === "handoff" ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={saving || deleting}
+                    onClick={() => setHandoffSettingsOpen(true)}
+                  >
+                    Handoff settings
+                  </Button>
+                ) : null}
+              </div>
               <div className="flex gap-2">
                 <Button type="button" variant="outline" size="sm" disabled={saving || deleting} onClick={onClose}>
                   Cancel
@@ -188,6 +230,15 @@ export function KnowledgeItemEditDialog({ item, onClose, onSave, onDelete }: Pro
                 </Button>
               </div>
             </DialogFooter>
+            {item?.type === "handoff" ? (
+              <AgentHandoffAttachDialog
+                open={handoffSettingsOpen}
+                onOpenChange={setHandoffSettingsOpen}
+                group={handoffGroupSummary}
+                agents={agents}
+                onSaved={onReloadAgents}
+              />
+            ) : null}
           </>
         ) : null}
       </DialogContent>

@@ -33,6 +33,8 @@ export type KnowledgeItem = {
   groupId: string;
   /** True when the item is alone in its group (new items always are). */
   singleton: boolean;
+  /** Total items sharing the backing group (drives the handoff settings affordance). */
+  groupItemCount: number;
 };
 
 /** One row of the backend page payload (discriminated, already sorted). */
@@ -43,6 +45,7 @@ export type KnowledgeItemRecordApi =
       groupId: string;
       groupName: string;
       singleton: boolean;
+      groupItemCount: number;
       name: string;
       body: string;
       updatedAt: string;
@@ -57,6 +60,7 @@ export type KnowledgeItemRecordApi =
       mimeType: string;
       updatedAt: string;
       singleton: boolean;
+      groupItemCount: number;
     }
   | {
       itemType: "template";
@@ -64,6 +68,7 @@ export type KnowledgeItemRecordApi =
       groupId: string;
       groupName: string;
       singleton: boolean;
+      groupItemCount: number;
       question: string;
       answer: string;
       updatedAt: string;
@@ -74,6 +79,7 @@ export type KnowledgeItemRecordApi =
       groupId: string;
       groupName: string;
       singleton: boolean;
+      groupItemCount: number;
       topic: string;
       description: string;
       updatedAt: string;
@@ -106,6 +112,7 @@ export function mapKnowledgeItemsResponse(
         usedByNames: agentsUsingKnowledgeGroup(agents, row.groupId, "context"),
         groupId: row.groupId,
         singleton: row.singleton,
+        groupItemCount: row.groupItemCount,
       };
     }
     if (row.itemType === "template") {
@@ -118,6 +125,7 @@ export function mapKnowledgeItemsResponse(
         usedByNames: agentsUsingKnowledgeGroup(agents, row.groupId, "templates"),
         groupId: row.groupId,
         singleton: row.singleton,
+        groupItemCount: row.groupItemCount,
       };
     }
     if (row.itemType === "handoff") {
@@ -130,6 +138,7 @@ export function mapKnowledgeItemsResponse(
         usedByNames: agentsUsingKnowledgeGroup(agents, row.groupId, "handoff"),
         groupId: row.groupId,
         singleton: row.singleton,
+        groupItemCount: row.groupItemCount,
       };
     }
     return {
@@ -141,6 +150,7 @@ export function mapKnowledgeItemsResponse(
       usedByNames: agentNames(agents.filter((agent) => agent.asset_groups.includes(row.groupId))),
       groupId: row.groupId,
       singleton: row.singleton,
+      groupItemCount: row.groupItemCount,
     };
   });
 }

@@ -6,11 +6,13 @@ import { KnowledgeItemsEmpty, KnowledgeItemsGrid } from "@/pages/dashboard/compo
 import { KnowledgeItemsToolbar } from "@/pages/dashboard/components/knowledge-items-toolbar";
 import { KnowledgeItemEditDialog } from "@/pages/dashboard/components/knowledge-item-edit-dialog";
 import type { KnowledgeActionResult, KnowledgeItemsActions } from "@/hooks/useKnowledgeItems";
+import type { AgentConfigRecord } from "@/types/repositories";
 
 type Props = {
   items: KnowledgeItem[];
   total: number;
   attentionCount: number;
+  agents: AgentConfigRecord[];
   query: string;
   onQueryChange: (query: string) => void;
   needsAttentionOnly: boolean;
@@ -29,6 +31,7 @@ export function KnowledgeItemsView({
   items,
   total,
   attentionCount,
+  agents,
   query,
   onQueryChange,
   needsAttentionOnly,
@@ -125,9 +128,11 @@ export function KnowledgeItemsView({
       )}
       <KnowledgeItemEditDialog
         item={editItem}
+        agents={agents}
         onClose={closeEdit}
         onSave={handleSave}
         onDelete={handleDelete}
+        onReloadAgents={reloadAgents}
       />
     </div>
   );

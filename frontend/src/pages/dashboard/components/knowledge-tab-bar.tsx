@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-export type KnowledgeTab = "library" | "templates" | "handoff" | "skills" | "tools";
+export type KnowledgeTab = "library" | "skills" | "tools";
 
 type Props = {
   value: KnowledgeTab;
@@ -11,8 +11,6 @@ const TABS: { id: KnowledgeTab; label: string }[] = [
   { id: "library", label: "Library" },
   { id: "skills", label: "Skills" },
   { id: "tools", label: "Tools" },
-  { id: "templates", label: "Reply templates" },
-  { id: "handoff", label: "Human handoff" },
 ];
 
 export function KnowledgeTabBar({ value, onChange }: Props) {

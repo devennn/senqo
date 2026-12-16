@@ -25,14 +25,10 @@ import { AssetAddDialog } from "@/pages/dashboard/components/asset-add-dialog";
 import { KnowledgeTabBar, type KnowledgeTab } from "@/pages/dashboard/components/knowledge-tab-bar";
 import { SkillsCatalogPanel } from "@/pages/dashboard/skills/components/skills-catalog-panel";
 import { ToolsCatalogPanel } from "@/pages/dashboard/tools/components/tools-catalog-panel";
-import { ResponseTemplatesPanel } from "@/pages/dashboard/components/response-templates-panel";
-import { HandoffTopicGroupsPanel } from "@/pages/dashboard/components/handoff-topic-groups-panel";
 
 type AddDialogKind = "fact" | "doc" | "template" | "handoff" | null;
 
 function parseKnowledgeTab(tabParam: string | null): KnowledgeTab {
-  if (tabParam === "templates") return "templates";
-  if (tabParam === "handoff") return "handoff";
   if (tabParam === "skills") return "skills";
   if (tabParam === "tools") return "tools";
   return "library";
@@ -202,29 +198,12 @@ export default function KnowledgePage() {
               <div className="mt-6">
                 <ToolsCatalogPanel navigation={toolsNavigation} />
               </div>
-            ) : tab === "templates" ? (
-              <div className="mt-6">
-                <ResponseTemplatesPanel
-                  groups={data.responseTemplateGroups}
-                  agents={data.agents}
-                  reload={reload}
-                  agentId={undefined}
-                />
-              </div>
-            ) : tab === "handoff" ? (
-              <div className="mt-6">
-                <HandoffTopicGroupsPanel
-                  groups={data.handoffTopicGroups}
-                  reload={reload}
-                  agentId={undefined}
-                  agents={data.agents}
-                />
-              </div>
             ) : (
               <KnowledgeItemsView
                 items={items}
                 total={total}
                 attentionCount={attentionTotal}
+                agents={data.agents}
                 query={query}
                 onQueryChange={(next) => {
                   setQuery(next);
