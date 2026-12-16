@@ -12,8 +12,9 @@ type Props = {
   | "availableTools"
   | "availableSkills"
   | "responseTemplateGroups"
-  | "workspaceContextGroups"
-  | "workspaceAssetGroups"
+  | "facts"
+  | "files"
+  | "attachItemsLoading"
   | "handoffTopicGroups"
 >;
 
@@ -37,9 +38,9 @@ export function AgentConfigFormKnowledgeBlock({
   wsPath,
   ...lists
 }: Props) {
-  // Context and asset groups are flat items on the Knowledge page, so their
-  // "view" links land on the library; templates/handoff keep their group editors.
-  const libraryHref = wsPath("/knowledge");
+  // Facts and files are flat items on the Knowledge page; templates and handoff
+  // topics keep their group editors there.
+  const knowledgeHref = wsPath("/knowledge");
   return (
     <AgentConfigKnowledgeCapabilityFields
       {...lists}
@@ -52,8 +53,7 @@ export function AgentConfigFormKnowledgeBlock({
         Array.isArray(agent.handoff_topic_groups) ? agent.handoff_topic_groups : [],
       )}
       templatesTabHref={knowledgeTabHref(wsPath, "templates")}
-      contextTabHref={libraryHref}
-      assetsTabHref={libraryHref}
+      knowledgeHref={knowledgeHref}
       handoffTabHref={knowledgeTabHref(wsPath, "handoff")}
       toolsTabHref={agentTabHref(wsPath, agent.id, "tools")}
       workspaceContextDirty={sectionDirty.workspaceContext}

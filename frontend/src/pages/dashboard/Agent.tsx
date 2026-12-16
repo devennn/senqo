@@ -13,6 +13,7 @@ import { ToolsCatalogPanel } from "@/pages/dashboard/tools/components/tools-cata
 import type { ToolsNavConfig } from "@/hooks/useCustomTools";
 import { PageLoader } from "@/components/ui/spinner";
 import { TRANSIENT_SUCCESS_FEEDBACK_MS } from "@/lib/transient-feedback";
+import { useAllKnowledgeItems } from "@/hooks/useKnowledgeItems";
 
 const KNOWLEDGE_LEGACY_TABS = new Set(["context", "templates", "handoff", "assets"]);
 
@@ -56,6 +57,7 @@ export default function AgentPage() {
   const navigate = useNavigate();
   const { workspaceId, wsPath } = useWorkspace();
   const { data, loading, reload, createAgent, renameAgent, archiveAgent } = useAgents();
+  const attachItems = useAllKnowledgeItems(data.agents);
   const selectedId = searchParams.get("agentId") ?? data.agents[0]?.id;
   const selectedAgent = data.agents.find((a) => a.id === selectedId) ?? data.agents[0] ?? null;
   const agentConnectionOptions = useMemo(
@@ -168,8 +170,9 @@ export default function AgentPage() {
                   availableTools={data.tools}
                   availableSkills={data.skills}
                   responseTemplateGroups={data.responseTemplateGroups}
-                  workspaceContextGroups={data.workspaceContextGroups}
-                  workspaceAssetGroups={data.workspaceAssetGroups}
+                  facts={attachItems.facts}
+                  files={attachItems.files}
+                  attachItemsLoading={attachItems.loading}
                   handoffTopicGroups={data.handoffTopicGroups}
                   connections={agentConnectionOptions}
                   onSaved={() => {

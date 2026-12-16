@@ -3,16 +3,17 @@ import { cn } from "@/lib/utils";
 import { AgentToolsFields } from "@/pages/dashboard/components/agent-tools-fields";
 import { AgentResponseTemplateGroupsFields } from "@/pages/dashboard/components/agent-response-template-groups-fields";
 import { AgentHandoffTopicGroupsFields } from "@/pages/dashboard/components/agent-handoff-topic-groups-fields";
-import { AgentAssetGroupsFields } from "@/pages/dashboard/components/agent-asset-groups-fields";
-import { AgentWorkspaceContextGroupsFields } from "@/pages/dashboard/components/agent-workspace-context-groups-fields";
+import { AgentFilesAttachFields } from "@/pages/dashboard/components/agent-files-attach-fields";
+import { AgentFactsAttachFields } from "@/pages/dashboard/components/agent-facts-attach-fields";
 import type { AgentConfigKnowledgeCapabilityFieldsProps } from "@/types/ui";
 
 export function AgentConfigKnowledgeCapabilityFields({
   availableTools,
   availableSkills,
   responseTemplateGroups,
-  workspaceContextGroups,
-  workspaceAssetGroups,
+  facts,
+  files,
+  attachItemsLoading,
   handoffTopicGroups,
   selectedTools,
   selectedSkills,
@@ -21,8 +22,7 @@ export function AgentConfigKnowledgeCapabilityFields({
   selectedAssetGroups,
   selectedHandoffTopicGroups,
   templatesTabHref,
-  contextTabHref,
-  assetsTabHref,
+  knowledgeHref,
   handoffTabHref,
   toolsTabHref,
   workspaceContextDirty,
@@ -63,10 +63,11 @@ export function AgentConfigKnowledgeCapabilityFields({
         hidden={sectionTab !== "knowledge"}
         className="space-y-5"
       >
-        <AgentWorkspaceContextGroupsFields
-          groups={workspaceContextGroups}
+        <AgentFactsAttachFields
+          facts={facts}
           selectedIds={selectedContextGroups}
-          contextTabHref={contextTabHref}
+          knowledgeHref={knowledgeHref}
+          attachItemsLoading={attachItemsLoading}
           subsectionDirty={workspaceContextDirty}
           saving={saving}
         />
@@ -92,10 +93,11 @@ export function AgentConfigKnowledgeCapabilityFields({
         hidden={sectionTab !== "capability"}
         className="space-y-5"
       >
-        <AgentAssetGroupsFields
-          groups={workspaceAssetGroups}
+        <AgentFilesAttachFields
+          files={files}
           selectedIds={selectedAssetGroups}
-          assetsTabHref={assetsTabHref}
+          knowledgeHref={knowledgeHref}
+          attachItemsLoading={attachItemsLoading}
           subsectionDirty={assetGroupsDirty}
           saving={saving}
         />
