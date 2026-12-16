@@ -10,4 +10,4 @@ COPY backend/drizzle.config.ts ./
 COPY backend/tsconfig.json ./
 COPY backend/src ./src
 COPY database/migrations ../database/migrations
-CMD ["sh", "-c", "npx drizzle-kit migrate --config=drizzle.config.ts && npx tsx src/scripts/seed-all-workspace-custom-tools.ts"]
+CMD ["sh", "-c", "npx drizzle-kit migrate --config=drizzle.config.ts && npx tsx src/scripts/seed-all-workspace-custom-tools.ts && npx tsx src/scripts/flatten-legacy-knowledge-groups.ts"]

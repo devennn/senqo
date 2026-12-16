@@ -16,7 +16,6 @@ export function AgentFilesAttachFields({
   saving,
 }: AgentFilesAttachFieldsProps) {
   function fileHint(file: AgentFilesAttachFieldsProps["files"][number]): string {
-    if (!file.singleton) return "Attaches with its import group";
     return file.type === "reference" ? "Reference · re-read at chat time" : "Sendable";
   }
 
