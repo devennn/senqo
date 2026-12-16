@@ -52,7 +52,7 @@
 - Handoff notify people — via the Handoff settings dialog on a topic group, pick one or more teammates with verified handoff phones for the selected agents; each gets an alert from the conversation’s WhatsApp line when they registered on that same line; saved notify people whose phone is no longer verified are flagged in the dialog and must be unchecked before saving
 - Skills — markdown playbooks for specialized workflows (Agent → Skill Catalog)
 - Auto-assign labels — agent can classify conversations with workspace labels
-- Agent attach — Profile → Attached knowledge selects individual facts (plus response-template and handoff-topic groups); Profile → Capability selects individual files and references, tools, and skills. Facts and files render from the flat Knowledge library with per-item checkboxes and link to the Knowledge page
+- Agent attach — Agent setup tabs: **Profile** (name/behavior/connections), **Attached knowledge** (individual facts, reply templates, handoff topics), **Capability** (individual files and references, tools, skills). All attach rows are per-item from the flat Knowledge library and link to the Knowledge page
 
 ## Contacts (CRM)
 

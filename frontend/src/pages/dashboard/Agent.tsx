@@ -49,6 +49,8 @@ function AgentSuccessBanner({ success }: { success: string | null }) {
 function parseAgentTab(tabParam: string | null): AgentSetupTab {
   if (tabParam === "skills") return "skills";
   if (tabParam === "tools") return "tools";
+  if (tabParam === "knowledge") return "knowledge";
+  if (tabParam === "capability") return "capability";
   return "profile";
 }
 
@@ -165,6 +167,7 @@ export default function AgentPage() {
                   archiveAgent={archiveAgent}
                 />
                 <AgentConfigForm
+                  activeTab={tab}
                   key={`${selectedAgent.id}-${selectedAgent.updated_at}`}
                   agent={selectedAgent}
                   availableTools={data.tools}

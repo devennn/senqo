@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-export type AgentSetupTab = "profile" | "skills" | "tools";
+export type AgentSetupTab = "profile" | "knowledge" | "capability" | "skills" | "tools";
 
 type Props = {
   value: AgentSetupTab;
@@ -15,6 +15,18 @@ export function AgentSetupTabBar({ value, onChange }: Props) {
       className="mt-6 flex w-full gap-1 border-b border-border sm:gap-2"
     >
       <TabButton id="profile" label="Profile" selected={value === "profile"} onClick={() => onChange("profile")} />
+      <TabButton
+        id="knowledge"
+        label="Attached knowledge"
+        selected={value === "knowledge"}
+        onClick={() => onChange("knowledge")}
+      />
+      <TabButton
+        id="capability"
+        label="Capability"
+        selected={value === "capability"}
+        onClick={() => onChange("capability")}
+      />
       <TabButton id="skills" label="Skill Catalog" selected={value === "skills"} onClick={() => onChange("skills")} />
       <TabButton id="tools" label="Tool Catalog" selected={value === "tools"} onClick={() => onChange("tools")} />
     </div>

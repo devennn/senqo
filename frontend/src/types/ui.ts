@@ -63,6 +63,7 @@ export type HandoffNotifyRecipientsState = {
 
 export type AgentConfigFormProps = {
   agent: AgentConfigRecord;
+  activeTab: "profile" | "knowledge" | "capability";
   connections: AgentConfigConnectionOption[];
   availableTools: WorkspaceCustomToolListItem[];
   availableSkills: WorkspaceSkillDefinitionRecord[];
@@ -109,32 +110,7 @@ export type AgentConfigFormAutoAssignLabelsFieldProps = {
   defaultChecked: boolean;
 } & AgentFormInlineSaveProps;
 
-export type AgentConfigKnowledgeCapabilityFieldsProps = {
-  availableTools: WorkspaceCustomToolListItem[];
-  availableSkills: WorkspaceSkillDefinitionRecord[];
-  facts: KnowledgeItem[];
-  files: KnowledgeItem[];
-  templates: KnowledgeItem[];
-  handoffTopics: KnowledgeItem[];
-  attachItemsLoading: boolean;
-  selectedTools: Set<string>;
-  selectedSkills: Set<string>;
-  selectedResponseTemplateGroups: Set<string>;
-  selectedContextGroups: Set<string>;
-  selectedAssetGroups: Set<string>;
-  selectedHandoffTopicGroups: Set<string>;
-  knowledgeHref: string;
-  toolsTabHref: string;
-  workspaceContextDirty: boolean;
-  assetGroupsDirty: boolean;
-  responseTemplatesDirty: boolean;
-  handoffTopicsDirty: boolean;
-  toolsDirty: boolean;
-  skillsDirty: boolean;
-  saving: boolean;
-};
-
-/** Inline save on agent setup fieldset rows (Knowledge / Capability subsections). */
+/** Inline save on agent setup fieldset rows (Knowledge / Capability tabs). */
 export type AgentConfigSubsectionInlineSaveProps = {
   subsectionDirty: boolean;
   saving: boolean;
@@ -142,6 +118,13 @@ export type AgentConfigSubsectionInlineSaveProps = {
 
 export type AgentFactsAttachFieldsProps = {
   facts: KnowledgeItem[];
+  selectedIds: Set<string>;
+  knowledgeHref: string;
+  attachItemsLoading: boolean;
+} & AgentConfigSubsectionInlineSaveProps;
+
+export type AgentFilesAttachFieldsProps = {
+  files: KnowledgeItem[];
   selectedIds: Set<string>;
   knowledgeHref: string;
   attachItemsLoading: boolean;
@@ -161,12 +144,36 @@ export type AgentHandoffTopicAttachFieldsProps = {
   attachItemsLoading: boolean;
 } & AgentConfigSubsectionInlineSaveProps;
 
-export type AgentFilesAttachFieldsProps = {
-  files: KnowledgeItem[];
-  selectedIds: Set<string>;
+export type AgentAttachedKnowledgeFieldsProps = {
+  facts: KnowledgeItem[];
+  templates: KnowledgeItem[];
+  handoffTopics: KnowledgeItem[];
+  selectedContextGroups: Set<string>;
+  selectedResponseTemplateGroups: Set<string>;
+  selectedHandoffTopicGroups: Set<string>;
   knowledgeHref: string;
   attachItemsLoading: boolean;
-} & AgentConfigSubsectionInlineSaveProps;
+  workspaceContextDirty: boolean;
+  responseTemplatesDirty: boolean;
+  handoffTopicsDirty: boolean;
+  saving: boolean;
+};
+
+export type AgentCapabilityFieldsProps = {
+  files: KnowledgeItem[];
+  availableTools: WorkspaceCustomToolListItem[];
+  availableSkills: WorkspaceSkillDefinitionRecord[];
+  selectedAssetGroups: Set<string>;
+  selectedTools: Set<string>;
+  selectedSkills: Set<string>;
+  knowledgeHref: string;
+  toolsTabHref: string;
+  attachItemsLoading: boolean;
+  assetGroupsDirty: boolean;
+  toolsDirty: boolean;
+  skillsDirty: boolean;
+  saving: boolean;
+};
 
 export type AgentToolsFieldsProps = {
   tools: WorkspaceCustomToolListItem[];

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useAgentConfigFormDirty } from "@/hooks/useAgentConfigFormDirty";
 import { useTransientBooleanReset } from "@/hooks/useTransientBooleanReset";
 import { TRANSIENT_SUCCESS_FEEDBACK_MS } from "@/lib/transient-feedback";
@@ -7,13 +7,17 @@ import { Bot } from "lucide-react";
 import { api } from "@/lib/api";
 import { AgentConnectionAttachFields } from "@/pages/dashboard/components/agent-connection-attach-fields";
 import { AgentConfigFormAutoAssignLabelsField } from "@/pages/dashboard/components/agent-config-form-auto-assign-labels-field";
-import { AgentConfigFormKnowledgeBlock } from "@/pages/dashboard/components/agent-config-form-knowledge-block";
+import {
+  AgentAttachedKnowledgeFields,
+  AgentCapabilityFields,
+} from "@/pages/dashboard/components/agent-config-knowledge-capability-fields";
 import { AgentProfileBehaviorFields } from "@/pages/dashboard/components/agent-profile-behavior-fields";
 import { useWorkspace } from "@/context/workspace";
 import type { AgentConfigFormProps } from "@/types/ui";
 
 export function AgentConfigForm({
   agent,
+  activeTab,
   connections,
   availableTools,
   availableSkills,
@@ -74,6 +78,13 @@ export function AgentConfigForm({
     .map((c) => c.id)
     .sort()
     .join(",");
+  const knowledgeHref = wsPath("/knowledge");
+  const toolsTabHref = useMemo(() => {
+    const params = new URLSearchParams();
+    params.set("tab", "tools");
+    params.set("agentId", agent.id);
+    return `${wsPath("/agent")}?${params.toString()}`;
+  }, [wsPath, agent.id]);
 
   return (
     <Card>
@@ -94,37 +105,64 @@ export function AgentConfigForm({
           {...formBaselineProps}
         >
           <input type="hidden" name="agentId" value={agent.id} />
-          <AgentProfileBehaviorFields
-            agent={agent}
-            profileNameDirty={sectionDirty.profileName}
-            profileBehaviorDirty={sectionDirty.profileBehavior}
-            saving={saving}
-          />
-          <AgentConnectionAttachFields
-            key={`${agent.id}:${attachedKey}`}
-            connections={connections}
-            agentId={agent.id}
-            sectionDirty={sectionDirty.connection}
-            saving={saving}
-          />
-          <AgentConfigFormKnowledgeBlock
-            agent={agent}
-            sectionDirty={sectionDirty}
-            saving={saving}
-            wsPath={wsPath}
-            availableTools={availableTools}
-            availableSkills={availableSkills}
-            facts={facts}
-            files={files}
-            templates={templates}
-            handoffTopics={handoffTopics}
-            attachItemsLoading={attachItemsLoading}
-          />
-          <AgentConfigFormAutoAssignLabelsField
-            defaultChecked={agent.auto_assign_conversation_labels !== false}
-            sectionDirty={sectionDirty.autoAssign}
-            saving={saving}
-          />
+          {/* One form across all agent tabs; hidden sections keep their inputs in the payload. */}
+          <div hidden={activeTab !== "profile"} className="space-y-5">
+            <AgentProfileBehaviorFields
+              agent={agent}
+              profileNameDirty={sectionDirty.profileName}
+              profileBehaviorDirty={sectionDirty.profileBehavior}
+              saving={saving}
+            />
+            <AgentConnectionAttachFields
+              key={`${agent.id}:${attachedKey}`}
+              connections={connections}
+              agentId={agent.id}
+              sectionDirty={sectionDirty.connection}
+              saving={saving}
+            />
+            <AgentConfigFormAutoAssignLabelsField
+              defaultChecked={agent.auto_assign_conversation_labels !== false}
+              sectionDirty={sectionDirty.autoAssign}
+              saving={saving}
+            />
+          </div>
+          <div hidden={activeTab !== "knowledge"} className="space-y-5">
+            <AgentAttachedKnowledgeFields
+              facts={facts}
+              templates={templates}
+              handoffTopics={handoffTopics}
+              selectedContextGroups={new Set(Array.isArray(agent.context_groups) ? agent.context_groups : [])}
+              selectedResponseTemplateGroups={new Set(
+                Array.isArray(agent.response_template_groups) ? agent.response_template_groups : [],
+              )}
+              selectedHandoffTopicGroups={new Set(
+                Array.isArray(agent.handoff_topic_groups) ? agent.handoff_topic_groups : [],
+              )}
+              knowledgeHref={knowledgeHref}
+              attachItemsLoading={attachItemsLoading}
+              workspaceContextDirty={sectionDirty.workspaceContext}
+              responseTemplatesDirty={sectionDirty.responseTemplates}
+              handoffTopicsDirty={sectionDirty.handoffTopics}
+              saving={saving}
+            />
+          </div>
+          <div hidden={activeTab !== "capability"} className="space-y-5">
+            <AgentCapabilityFields
+              files={files}
+              availableTools={availableTools}
+              availableSkills={availableSkills}
+              selectedAssetGroups={new Set(Array.isArray(agent.asset_groups) ? agent.asset_groups : [])}
+              selectedTools={new Set(Array.isArray(agent.tools) ? agent.tools : [])}
+              selectedSkills={new Set(Array.isArray(agent.skills) ? agent.skills : [])}
+              knowledgeHref={knowledgeHref}
+              toolsTabHref={toolsTabHref}
+              attachItemsLoading={attachItemsLoading}
+              assetGroupsDirty={sectionDirty.assetGroups}
+              toolsDirty={sectionDirty.tools}
+              skillsDirty={sectionDirty.skills}
+              saving={saving}
+            />
+          </div>
           {saveError ? (
             <p className="text-sm text-destructive">{saveError}</p>
           ) : saved ? (
