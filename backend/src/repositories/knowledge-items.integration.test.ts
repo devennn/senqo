@@ -2,11 +2,12 @@ import { randomUUID } from "node:crypto";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq, sql } from "drizzle-orm";
 import { loadRepoDatabaseUrl } from "../lib/load-repo-env.js";
+import { resolveIntegrationDatabaseUrl } from "../lib/integration-db-url.js";
 
 loadRepoDatabaseUrl();
-const databaseUrl = process.env.DATABASE_URL ?? "";
-if (databaseUrl.includes("@postgres:")) {
-  process.env.DATABASE_URL = databaseUrl.replace("@postgres:", "@127.0.0.1:");
+const databaseUrl = await resolveIntegrationDatabaseUrl();
+if (databaseUrl) {
+  process.env.DATABASE_URL = databaseUrl;
 }
 
 const { db } = await import("../db/index.js");

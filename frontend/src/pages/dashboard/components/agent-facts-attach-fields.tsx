@@ -26,7 +26,7 @@ export function AgentFactsAttachFields({
           <InlineHelpHint label="About facts">
             <p>
               Individual facts from the Knowledge library. Select the ones this agent should know;
-              edit them on the Knowledge page. Facts added by importing docs attach together as a set.
+              edit them on the Knowledge page.
             </p>
           </InlineHelpHint>
         </div>
@@ -50,7 +50,6 @@ export function AgentFactsAttachFields({
             id: fact.id,
             value: fact.groupId,
             name: fact.name,
-            hint: fact.singleton ? undefined : "Attaches with its import group",
           }))}
           selectedIds={selectedIds}
         />

@@ -126,7 +126,6 @@ export async function listWorkspaceKnowledgeItems(
         for (const id of agent.asset_groups) attachedAssetGroups.add(id);
       }
     }
-
     const factCounts = new Map<string, number>();
     for (const row of factRows) {
       factCounts.set(row.groupId, (factCounts.get(row.groupId) ?? 0) + 1);
@@ -186,9 +185,9 @@ export async function listWorkspaceKnowledgeItems(
     });
 
     console.info(
-      `[${scope}/listWorkspaceKnowledgeItems] Success: workspaceId=${workspaceId} total=${sendableMatching.length}`,
+      `[${scope}/listWorkspaceKnowledgeItems] Success: workspaceId=${workspaceId} total=${visible.length}`,
     );
-    return { items, total: sendableMatching.length, attentionTotal: attentionMatching.length };
+    return { items, total: visible.length, attentionTotal: attentionMatching.length };
   } catch (error) {
     console.error(`[${scope}/listWorkspaceKnowledgeItems] Unexpected error: ${String(error)}`);
     return { items: [], total: 0, attentionTotal: 0 };
