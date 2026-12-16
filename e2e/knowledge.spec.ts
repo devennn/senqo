@@ -137,9 +137,15 @@ function filterItems(allItems: KnowledgeItemRow[], query: URLSearchParams) {
   };
 }
 
-async function mockKnowledgeApis(page: Page) {
+async function mockKnowledgeApis(
+  page: Page,
+  options: { factHiddenFromPage?: boolean } = {},
+) {
   const authUser = { id: "e2e-user-1", email: "e2e@senqo.app" };
   let items = initialItems();
+  if (options.factHiddenFromPage) {
+    items = items.filter((item) => !(item.itemType === "fact" && item.entryId === FACT_ENTRY_ID));
+  }
   const writes: { method: string; url: string; body: unknown }[] = [];
 
   await page.route("**/api/auth/**", async (route) => {
@@ -178,6 +184,31 @@ async function mockKnowledgeApis(page: Page) {
         contentType: "application/json",
         body: JSON.stringify(agentsPayload()),
       });
+      return;
+    }
+
+    if (url.includes("/api/user/knowledge-items/") && method === "GET") {
+      const itemId = url.split("/knowledge-items/")[1];
+      if (itemId === FACT_ENTRY_ID) {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            fact: {
+              entryId: FACT_ENTRY_ID,
+              groupId: FACT_GROUP_ID,
+              groupName: "Operating Hours",
+              singleton: true,
+              name: "Operating Hours",
+              body: "Open Tuesday to Sunday, 10am–10pm.",
+              updatedAt: freshUpdatedAt(),
+            },
+            file: null,
+          }),
+        });
+      } else {
+        await route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: "not_found" }) });
+      }
       return;
     }
 
@@ -299,6 +330,20 @@ test.describe("Knowledge page", () => {
           (write.body as { bodyText?: string }).bodyText === "Open Tuesday to Sunday, 9am–9pm.",
       ),
     ).toBe(true);
+  });
+
+  // Critical behaviour: a citation chip's ?item= deep link opens the cited fact's
+  // edit dialog even when the fact is not on the currently fetched page.
+  test("opens the cited fact from a ?item= deep link even when it is off-page", async ({ page }) => {
+    await seedSession(page);
+    await mockKnowledgeApis(page, { factHiddenFromPage: true });
+    await page.goto(`/${WORKSPACE_ID}/knowledge?item=${FACT_ENTRY_ID}`);
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel("Name")).toHaveValue("Operating Hours");
+    await expect(dialog.getByLabel("Fact")).toHaveValue(/Open Tuesday to Sunday/);
+    await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
   // Critical behaviour: adding a fact creates its container group + entry and the tile appears.
