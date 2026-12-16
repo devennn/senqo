@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-export type AgentSetupTab = "profile" | "knowledge" | "capability" | "skills" | "tools";
+export type AgentSetupTab = "profile" | "knowledge" | "capability";
 
 type Props = {
   value: AgentSetupTab;
@@ -27,8 +27,6 @@ export function AgentSetupTabBar({ value, onChange }: Props) {
         selected={value === "capability"}
         onClick={() => onChange("capability")}
       />
-      <TabButton id="skills" label="Skill Catalog" selected={value === "skills"} onClick={() => onChange("skills")} />
-      <TabButton id="tools" label="Tool Catalog" selected={value === "tools"} onClick={() => onChange("tools")} />
     </div>
   );
 }

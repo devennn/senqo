@@ -215,8 +215,8 @@ async function mockApis(page: Page, toolState: { current: ToolDetail }) {
 }
 
 async function openToolEditor(page: Page) {
-  await page.goto(`/${WORKSPACE_ID}/agent?tab=tools&toolId=${TOOL_ID}`);
-  await expect(page.getByRole("tab", { name: "Tool Catalog" })).toHaveAttribute("aria-selected", "true");
+  await page.goto(`/${WORKSPACE_ID}/knowledge?tab=tools&toolId=${TOOL_ID}`);
+  await expect(page.getByRole("tab", { name: "Tools" })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator('[data-slot="card-title"]').filter({ hasText: /^Sample Tool$/ })).toBeVisible();
 }
 

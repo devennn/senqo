@@ -2,20 +2,17 @@ import { useEffect, useMemo } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useAgents } from "@/hooks/useAgents";
 import { useWorkspace } from "@/context/workspace";
-import type { SkillsNavConfig } from "@/hooks/useSkills";
 import { AppFrame } from "@/components/layout/app-frame";
 import { AgentList } from "@/pages/dashboard/components/agent-list";
 import { AgentConfigForm } from "@/pages/dashboard/components/agent-config-form";
 import { CreateAgentDialog } from "@/pages/dashboard/components/create-agent-dialog";
 import { AgentSetupTabBar, type AgentSetupTab } from "@/pages/dashboard/components/agent-setup-tab-bar";
-import { SkillsCatalogPanel } from "@/pages/dashboard/skills/components/skills-catalog-panel";
-import { ToolsCatalogPanel } from "@/pages/dashboard/tools/components/tools-catalog-panel";
-import type { ToolsNavConfig } from "@/hooks/useCustomTools";
 import { PageLoader } from "@/components/ui/spinner";
 import { TRANSIENT_SUCCESS_FEEDBACK_MS } from "@/lib/transient-feedback";
 import { useAllKnowledgeItems } from "@/hooks/useKnowledgeItems";
 
-const KNOWLEDGE_LEGACY_TABS = new Set(["context", "templates", "handoff", "assets"]);
+// Old /agent?tab=... catalog and knowledge URLs now live on the Knowledge page.
+const KNOWLEDGE_LEGACY_TABS = new Set(["context", "templates", "handoff", "assets", "skills", "tools"]);
 
 function AgentErrorBanner({ error }: { error: string | null }) {
   if (!error) return null;
@@ -46,9 +43,10 @@ function AgentSuccessBanner({ success }: { success: string | null }) {
   );
 }
 
+// Old /agent?tab=... catalog and knowledge URLs now live on the Knowledge page.
+const KEEP_AGENT_ID_TABS = new Set(["skills", "tools"]);
+
 function parseAgentTab(tabParam: string | null): AgentSetupTab {
-  if (tabParam === "skills") return "skills";
-  if (tabParam === "tools") return "tools";
   if (tabParam === "knowledge") return "knowledge";
   if (tabParam === "capability") return "capability";
   return "profile";
@@ -57,7 +55,7 @@ function parseAgentTab(tabParam: string | null): AgentSetupTab {
 export default function AgentPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { workspaceId, wsPath } = useWorkspace();
+  const { wsPath } = useWorkspace();
   const { data, loading, reload, createAgent, renameAgent, archiveAgent } = useAgents();
   const attachItems = useAllKnowledgeItems(data.agents);
   const selectedId = searchParams.get("agentId") ?? data.agents[0]?.id;
@@ -80,7 +78,7 @@ export default function AgentPage() {
   useEffect(() => {
     if (!tabParam || !KNOWLEDGE_LEGACY_TABS.has(tabParam)) return;
     const next = new URLSearchParams(searchParams);
-    next.delete("agentId");
+    if (!KEEP_AGENT_ID_TABS.has(tabParam)) next.delete("agentId");
     navigate(`${wsPath("/knowledge")}?${next.toString()}`, { replace: true });
   }, [tabParam, searchParams, navigate, wsPath]);
 
@@ -99,28 +97,12 @@ export default function AgentPage() {
     return () => window.clearTimeout(timerId);
   }, [success, setSearchParams]);
 
-  const skillsNavigation = useMemo<SkillsNavConfig>(() => {
-    const fixedSearchParams: Record<string, string> = { tab: "skills" };
-    if (selectedId) fixedSearchParams.agentId = selectedId;
-    return { path: `/${workspaceId}/agent`, fixedSearchParams };
-  }, [selectedId, workspaceId]);
-
-  const toolsNavigation = useMemo<ToolsNavConfig>(() => {
-    const fixedSearchParams: Record<string, string> = { tab: "tools" };
-    if (selectedId) fixedSearchParams.agentId = selectedId;
-    return { path: `/${workspaceId}/agent`, fixedSearchParams };
-  }, [selectedId, workspaceId]);
-
   function handleTabChange(next: AgentSetupTab) {
     const p = new URLSearchParams(searchParams);
     if (next === "profile") {
       p.delete("tab");
     } else {
       p.set("tab", next);
-    }
-    if (next !== "tools") {
-      p.delete("toolId");
-      p.delete("mode");
     }
     setSearchParams(p, { replace: true });
   }
@@ -149,15 +131,7 @@ export default function AgentPage() {
             <AgentSetupTabBar value={tab} onChange={handleTabChange} />
             <AgentErrorBanner error={error} />
             <AgentSuccessBanner success={success} />
-            {tab === "skills" ? (
-              <div className="mt-6">
-                <SkillsCatalogPanel navigation={skillsNavigation} />
-              </div>
-            ) : tab === "tools" ? (
-              <div className="mt-6">
-                <ToolsCatalogPanel navigation={toolsNavigation} />
-              </div>
-            ) : selectedAgent ? (
+            {selectedAgent ? (
               <div className="mt-6 grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
                 <AgentList
                   agents={data.agents}
