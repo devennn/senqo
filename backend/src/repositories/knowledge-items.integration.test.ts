@@ -193,7 +193,7 @@ describe.skipIf(!hasDb)("listWorkspaceKnowledgeItems (real DB)", () => {
       singleton: false,
     });
     const solo = page.items.find((item) => item.itemType === "fact" && item.entryId === entrySolo);
-    expect(solo).toMatchObject({ groupName: "Solo Fact", singleton: true });
+    expect(solo).toMatchObject({ groupName: "Solo Fact", singleton: true, groupItemCount: 1 });
 
     const soloFile = page.items.find((item) => item.itemType === "file" && item.id === assetSolo);
     expect(soloFile).toMatchObject({

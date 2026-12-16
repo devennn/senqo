@@ -21,6 +21,7 @@ function makeFact(overrides: Partial<KnowledgeItem>): KnowledgeItem {
     usedByNames: [],
     groupId: "group-x",
     singleton: true,
+    groupItemCount: 1,
     ...overrides,
   };
 }
@@ -70,8 +71,8 @@ describe("AgentFactsAttachFields", () => {
         <form>
           <AgentFactsAttachFields
             facts={[
-              makeFact({ id: "e1", groupId: "g-bundle", name: "Entry A", singleton: false }),
-              makeFact({ id: "e2", groupId: "g-bundle", name: "Entry B", singleton: false }),
+              makeFact({ id: "e1", groupId: "g-bundle", name: "Entry A", singleton: false, groupItemCount: 2 }),
+              makeFact({ id: "e2", groupId: "g-bundle", name: "Entry B", singleton: false, groupItemCount: 2 }),
             ]}
             selectedIds={new Set()}
             knowledgeHref="/ws/knowledge"
@@ -86,6 +87,8 @@ describe("AgentFactsAttachFields", () => {
     await user.click(screen.getByRole("checkbox", { name: /^Entry A\b/ }));
 
     expect(screen.getByRole("checkbox", { name: /^Entry B\b/ })).toBeChecked();
+    // Both bundle members carry the set hint so the shared behavior is explicit.
+    expect(screen.getAllByText("Also attaches 1 more fact as a set")).toHaveLength(2);
     expect([...new Set(new FormData(container.querySelector("form")!).getAll("contextGroups").map(String))]).toEqual([
       "g-bundle",
     ]);

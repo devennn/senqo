@@ -32,6 +32,7 @@ function makeResponse(): KnowledgeItemsResponse {
         groupId: "g1",
         groupName: "Operating Hours",
         singleton: true,
+        groupItemCount: 1,
         name: "Operating Hours",
         body: "Open Tue–Sun.",
         updatedAt: "2026-12-01T00:00:00.000Z",
@@ -46,6 +47,7 @@ function makeResponse(): KnowledgeItemsResponse {
         mimeType: "text/csv",
         updatedAt: "2026-12-02T00:00:00.000Z",
         singleton: true,
+        groupItemCount: 1,
       },
     ],
     total: 2,
@@ -66,6 +68,7 @@ describe("knowledge-items", () => {
       usedByNames: ["Sales Assistant"],
       groupId: "g1",
       singleton: true,
+      groupItemCount: 1,
     });
     expect(items[1]).toMatchObject({
       type: "reference",
@@ -74,6 +77,7 @@ describe("knowledge-items", () => {
       usedByNames: ["Sales Assistant", "Untitled agent"],
       groupId: "g2",
       singleton: true,
+      groupItemCount: 1,
     });
   });
 

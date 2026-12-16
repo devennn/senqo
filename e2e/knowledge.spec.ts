@@ -15,6 +15,7 @@ type KnowledgeItemRow =
       groupId: string;
       groupName: string;
       singleton: boolean;
+      groupItemCount: number;
       name: string;
       body: string;
       updatedAt: string;
@@ -29,6 +30,7 @@ type KnowledgeItemRow =
       mimeType: string;
       updatedAt: string;
       singleton: boolean;
+      groupItemCount: number;
     };
 
 async function seedSession(page: Page) {
@@ -84,6 +86,7 @@ function initialItems(): KnowledgeItemRow[] {
       groupId: FACT_GROUP_ID,
       groupName: "Operating Hours",
       singleton: true,
+      groupItemCount: 1,
       name: "Operating Hours",
       body: "Open Tuesday to Sunday, 10am–10pm.",
       updatedAt,
@@ -98,6 +101,7 @@ function initialItems(): KnowledgeItemRow[] {
       mimeType: "text/csv",
       updatedAt,
       singleton: true,
+      groupItemCount: 1,
     },
   ];
 }
@@ -199,6 +203,7 @@ async function mockKnowledgeApis(
               groupId: FACT_GROUP_ID,
               groupName: "Operating Hours",
               singleton: true,
+              groupItemCount: 1,
               name: "Operating Hours",
               body: "Open Tuesday to Sunday, 10am–10pm.",
               updatedAt: freshUpdatedAt(),
@@ -242,6 +247,7 @@ async function mockKnowledgeApis(
           groupId: NEW_FACT_GROUP_ID,
           groupName: "Halal Notes",
           singleton: true,
+          groupItemCount: 1,
           name: "Halal Notes",
           body: "Halal-certified supplier.",
           updatedAt: new Date().toISOString(),

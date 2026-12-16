@@ -16,7 +16,9 @@ export function AgentFilesAttachFields({
   saving,
 }: AgentFilesAttachFieldsProps) {
   function fileHint(file: AgentFilesAttachFieldsProps["files"][number]): string {
-    if (!file.singleton) return "Attaches with its import group";
+    if (file.groupItemCount > 1) {
+      return `Also attaches ${file.groupItemCount - 1} more item${file.groupItemCount === 2 ? "" : "s"} as a set`;
+    }
     return file.type === "reference" ? "Reference · re-read at chat time" : "Sendable";
   }
 
@@ -31,7 +33,9 @@ export function AgentFilesAttachFields({
           <InlineHelpHint label="About files and references">
             <p>
               Sendable files go out on WhatsApp when the agent decides to; references are re-read at
-              chat time so spreadsheets stay fresh. Manage them on the Knowledge page.
+              chat time so spreadsheets stay fresh. Files that arrived together (for example via
+              Import docs) attach as a set — checking one attaches the whole set. Manage them on the
+              Knowledge page.
             </p>
           </InlineHelpHint>
         </div>

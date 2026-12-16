@@ -31,6 +31,8 @@ export type KnowledgeItem = {
   groupId: string;
   /** True when the item is alone in its group (new items always are). */
   singleton: boolean;
+  /** Total items sharing the backing group (1 = acts alone on attach). */
+  groupItemCount: number;
 };
 
 /** One row of the backend page payload (discriminated, already sorted). */
@@ -41,6 +43,7 @@ export type KnowledgeItemRecordApi =
       groupId: string;
       groupName: string;
       singleton: boolean;
+      groupItemCount: number;
       name: string;
       body: string;
       updatedAt: string;
@@ -55,6 +58,7 @@ export type KnowledgeItemRecordApi =
       mimeType: string;
       updatedAt: string;
       singleton: boolean;
+      groupItemCount: number;
     };
 
 /** GET /api/user/knowledge-items response: one page plus totals for the pager. */
@@ -84,6 +88,7 @@ export function mapKnowledgeItemsResponse(
         usedByNames: agentsUsingKnowledgeGroup(agents, row.groupId, "context"),
         groupId: row.groupId,
         singleton: row.singleton,
+        groupItemCount: row.groupItemCount,
       };
     }
     return {
@@ -95,6 +100,7 @@ export function mapKnowledgeItemsResponse(
       usedByNames: agentNames(agents.filter((agent) => agent.asset_groups.includes(row.groupId))),
       groupId: row.groupId,
       singleton: row.singleton,
+      groupItemCount: row.groupItemCount,
     };
   });
 }

@@ -17,6 +17,8 @@ export type KnowledgeFactItem = {
   groupId: string;
   groupName: string;
   singleton: boolean;
+  /** Total items sharing this backing group (1 = acts alone). */
+  groupItemCount: number;
   name: string;
   body: string;
   updatedAt: string;
@@ -30,6 +32,8 @@ export type KnowledgeFileItem = {
   description: string;
   mimeType: string;
   updatedAt: string;
+  /** Total items sharing this backing group (1 = acts alone). */
+  groupItemCount: number;
   singleton: boolean;
 };
 
@@ -144,6 +148,7 @@ export async function listWorkspaceKnowledgeItems(
         groupId: row.groupId,
         groupName: row.groupName,
         singleton: (factCounts.get(row.groupId) ?? 0) === 1,
+        groupItemCount: factCounts.get(row.groupId) ?? 1,
         name: row.name,
         body: row.body,
         updatedAt: row.updatedAt.toISOString(),
@@ -162,6 +167,7 @@ export async function listWorkspaceKnowledgeItems(
         mimeType: row.mimeType,
         updatedAt: row.updatedAt.toISOString(),
         singleton: (fileCounts.get(row.groupId) ?? 0) === 1,
+        groupItemCount: fileCounts.get(row.groupId) ?? 1,
         updatedAtMs: row.updatedAt.getTime(),
         needsAttention:
           calendarDaysSince(row.updatedAt, now) >= KNOWLEDGE_ITEM_STALE_DAYS ||
@@ -228,6 +234,7 @@ export async function getWorkspaceKnowledgeItem(
           groupId: factRow.groupId,
           groupName: factRow.groupName,
           singleton: siblings.length === 1,
+          groupItemCount: siblings.length,
           name: factRow.name,
           body: factRow.body,
           updatedAt: factRow.updatedAt.toISOString(),
@@ -269,6 +276,7 @@ export async function getWorkspaceKnowledgeItem(
           mimeType: fileRow.mimeType,
           updatedAt: fileRow.updatedAt.toISOString(),
           singleton: siblings.length === 1,
+          groupItemCount: siblings.length,
         },
       };
     }

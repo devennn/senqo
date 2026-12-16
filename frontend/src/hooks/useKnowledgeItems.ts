@@ -115,6 +115,7 @@ export function useKnowledgeItems(options: UseKnowledgeItemsOptions): {
           groupId: string;
           groupName: string;
           singleton: boolean;
+          groupItemCount: number;
           name: string;
           body: string;
           updatedAt: string;
@@ -128,6 +129,7 @@ export function useKnowledgeItems(options: UseKnowledgeItemsOptions): {
           mimeType: string;
           updatedAt: string;
           singleton: boolean;
+          groupItemCount: number;
         };
         const data = await api.get<{ fact: FactRecord | null; file: FileRecord | null }>(
           `/api/user/knowledge-items/${itemId}`,
