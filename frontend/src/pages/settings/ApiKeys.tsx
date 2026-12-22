@@ -2,16 +2,24 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useApiKeys } from "@/hooks/useApiKeys";
-import { ApiKeysDocsCard } from "@/pages/settings/components/api-keys-docs-card";
 import { ApiKeysManagerCard } from "@/pages/settings/components/api-keys-manager-card";
+import { McpSetupCard } from "@/pages/settings/components/mcp-setup-card";
+import { McpUsageCard } from "@/pages/settings/components/mcp-usage-card";
 import { SettingsPageLoader } from "@/pages/settings/components/settings-page-loader";
+
+const TABS = [
+  { id: "mcp", label: "MCP" },
+  { id: "keys", label: "MCP keys" },
+] as const;
+
+type ApiTabId = (typeof TABS)[number]["id"];
 
 function decodeMessage(input: string): string {
   return decodeURIComponent(input).replace(/_/g, " ");
 }
 
 export default function ApiKeysPage() {
-  const [activeTab, setActiveTab] = useState<"usage" | "keys">("usage");
+  const [activeTab, setActiveTab] = useState<ApiTabId>("mcp");
   const {
     items,
     loading,
@@ -26,14 +34,14 @@ export default function ApiKeysPage() {
   } = useApiKeys();
 
   if (loading) {
-    return <SettingsPageLoader label="Loading API keys" />;
+    return <SettingsPageLoader label="Loading MCP keys" />;
   }
 
   return (
     <section className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
-      <h1 className="text-2xl font-extrabold tracking-tight">API</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight">MCP</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Manage API keys and integration usage for scheduled task creation.
+        Connect AI clients to this workspace with the MCP server and manage MCP keys.
       </p>
 
       {loadError ? (
@@ -47,44 +55,35 @@ export default function ApiKeysPage() {
 
       <div
         role="tablist"
-        aria-label="API settings tabs"
+        aria-label="MCP settings tabs"
         className="mt-6 flex w-full gap-1 border-b border-border sm:gap-2"
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "usage"}
-          tabIndex={activeTab === "usage" ? 0 : -1}
-          onClick={() => setActiveTab("usage")}
-          className={cn(
-            "relative -mb-px min-h-10 rounded-none border-b-2 bg-transparent px-3 py-2.5 text-sm outline-none transition-[color,border-color] focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:px-4",
-            activeTab === "usage"
-              ? "border-primary font-semibold text-foreground"
-              : "border-transparent font-medium text-muted-foreground hover:border-border hover:text-foreground",
-          )}
-        >
-          How to use API
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "keys"}
-          tabIndex={activeTab === "keys" ? 0 : -1}
-          onClick={() => setActiveTab("keys")}
-          className={cn(
-            "relative -mb-px min-h-10 rounded-none border-b-2 bg-transparent px-3 py-2.5 text-sm outline-none transition-[color,border-color] focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:px-4",
-            activeTab === "keys"
-              ? "border-primary font-semibold text-foreground"
-              : "border-transparent font-medium text-muted-foreground hover:border-border hover:text-foreground",
-          )}
-        >
-          API keys
-        </button>
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            tabIndex={activeTab === tab.id ? 0 : -1}
+            onClick={() => setActiveTab(tab.id)}
+            className={cn(
+              "relative -mb-px min-h-10 rounded-none border-b-2 bg-transparent px-3 py-2.5 text-sm outline-none transition-[color,border-color] focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:px-4",
+              activeTab === tab.id
+                ? "border-primary font-semibold text-foreground"
+                : "border-transparent font-medium text-muted-foreground hover:border-border hover:text-foreground",
+            )}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       <div className="mt-6">
-        {activeTab === "usage" ? (
-          <ApiKeysDocsCard apiKey={createResult?.apiKey ?? null} />
+        {activeTab === "mcp" ? (
+          <div className="space-y-4">
+            <McpSetupCard apiKey={createResult?.apiKey ?? null} />
+            <McpUsageCard />
+          </div>
         ) : null}
         {activeTab === "keys" ? (
           <ApiKeysManagerCard

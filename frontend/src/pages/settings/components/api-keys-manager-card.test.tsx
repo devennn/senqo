@@ -28,13 +28,13 @@ describe("ApiKeysManagerCard", () => {
   });
 
   // Empty list shows placeholder — prevents blank card body.
-  it("shows empty state when no API keys exist", () => {
+  it("shows empty state when no MCP keys exist", () => {
     render(<ApiKeysManagerCard {...defaultProps()} />);
-    expect(screen.getByText("No API keys created yet.")).toBeInTheDocument();
+    expect(screen.getByText("No MCP keys created yet.")).toBeInTheDocument();
   });
 
   // Existing keys render with their label and prefix visible.
-  it("renders existing API key rows", () => {
+  it("renders existing MCP key rows", () => {
     render(
       <ApiKeysManagerCard
         {...defaultProps({
@@ -54,27 +54,27 @@ describe("ApiKeysManagerCard", () => {
     expect(screen.getByText(/Prefix: sk_/)).toBeInTheDocument();
   });
 
-  // "Create API key" button toggles the create form open.
+  // "Create MCP key" button toggles the create form open.
   // Verifies the form is not rendered until the user explicitly opens it.
-  it("opens create form when Create API key button is clicked", async () => {
+  it("opens create form when Create MCP key button is clicked", async () => {
     const user = userEvent.setup();
     render(<ApiKeysManagerCard {...defaultProps()} />);
 
     expect(screen.queryByLabelText("Label")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Create API key" }));
+    await user.click(screen.getByRole("button", { name: "Create MCP key" }));
     expect(screen.getByLabelText("Label")).toBeInTheDocument();
   });
 
   // Submit button is disabled until a label is entered — prevents blank-label submissions.
-  // When the form is open there are two "Create API key" buttons: the header toggle (index 0)
+  // When the form is open there are two "Create MCP key" buttons: the header toggle (index 0)
   // and the form submit (index 1). We target the submit explicitly.
-  it("keeps Create API key submit button disabled until label is filled", async () => {
+  it("keeps Create MCP key submit button disabled until label is filled", async () => {
     const user = userEvent.setup();
     render(<ApiKeysManagerCard {...defaultProps()} />);
 
-    await user.click(screen.getByRole("button", { name: "Create API key" }));
+    await user.click(screen.getByRole("button", { name: "Create MCP key" }));
     const [, submitBtn] = screen.getAllByRole("button", {
-      name: "Create API key",
+      name: "Create MCP key",
     });
     expect(submitBtn).toBeDisabled();
 
@@ -89,10 +89,10 @@ describe("ApiKeysManagerCard", () => {
     const user = userEvent.setup();
     render(<ApiKeysManagerCard {...defaultProps({ onCreate })} />);
 
-    await user.click(screen.getByRole("button", { name: "Create API key" }));
+    await user.click(screen.getByRole("button", { name: "Create MCP key" }));
     await user.type(screen.getByLabelText("Label"), "My Key");
     const [, submitBtn] = screen.getAllByRole("button", {
-      name: "Create API key",
+      name: "Create MCP key",
     });
     await user.click(submitBtn);
 
@@ -104,10 +104,10 @@ describe("ApiKeysManagerCard", () => {
     const user = userEvent.setup();
     render(<ApiKeysManagerCard {...defaultProps()} />);
 
-    await user.click(screen.getByRole("button", { name: "Create API key" }));
+    await user.click(screen.getByRole("button", { name: "Create MCP key" }));
     await user.type(screen.getByLabelText("Label"), "Temp Key");
     const [, submitBtn] = screen.getAllByRole("button", {
-      name: "Create API key",
+      name: "Create MCP key",
     });
     await user.click(submitBtn);
 
@@ -131,7 +131,7 @@ describe("ApiKeysManagerCard", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Create API key" }));
+    await user.click(screen.getByRole("button", { name: "Create MCP key" }));
     expect(screen.getByText(/it will not be shown again/i)).toBeInTheDocument();
     expect(screen.getByText("sk_abc123xyz")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
@@ -156,7 +156,7 @@ describe("ApiKeysManagerCard", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Create API key" }));
+    await user.click(screen.getByRole("button", { name: "Create MCP key" }));
     await user.click(screen.getByRole("button", { name: "Close" }));
 
     expect(clearCreateResult).toHaveBeenCalled();
@@ -193,7 +193,7 @@ describe("ApiKeysManagerCard", () => {
     const user = userEvent.setup();
     render(<ApiKeysManagerCard {...defaultProps({ creating: true })} />);
 
-    await user.click(screen.getByRole("button", { name: "Create API key" }));
+    await user.click(screen.getByRole("button", { name: "Create MCP key" }));
     await user.type(screen.getByLabelText("Label"), "Key");
 
     expect(screen.getByRole("button", { name: "Creating..." })).toBeDisabled();

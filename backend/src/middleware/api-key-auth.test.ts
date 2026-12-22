@@ -9,7 +9,16 @@ const { apiKeyAuthMiddleware } = await import("../middleware/api-key-auth.js");
 function createApp() {
   const app = new Hono();
   app.use("/api/*", apiKeyAuthMiddleware);
-  app.get("/api/test", (c) => c.json({ ok: true, workspaceId: c.get("workspaceId") }));
+  app.get("/api/test", (c) =>
+    c.json({
+      ok: true,
+      workspaceId: c.get("workspaceId"),
+      apiKeyId: c.get("apiKeyId"),
+      apiKeyLabel: c.get("apiKeyLabel"),
+      apiKeyPrefix: c.get("apiKeyPrefix"),
+      apiKeyExpiresAt: c.get("apiKeyExpiresAt"),
+    }),
+  );
   return app;
 }
 
@@ -41,5 +50,29 @@ describe("apiKeyAuthMiddleware", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.workspaceId).toBe("ws-1");
+  });
+
+  // Verified key metadata is copied onto the request context → whoami and audit paths read the key label/prefix/expiry without re-hashing the key.
+  it("propagates verified key metadata onto the context", async () => {
+    mockVerifyApiKey.mockResolvedValue({
+      ok: true,
+      workspaceId: "ws-1",
+      apiKeyId: "key-1",
+      label: "mcp",
+      keyPrefix: "sk_senqo_abc",
+      expiresAt: "2027-01-01T00:00:00.000Z",
+    });
+    const app = createApp();
+    const res = await app.request("/api/test", { headers: { authorization: "Bearer good-key" } });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toEqual({
+      ok: true,
+      workspaceId: "ws-1",
+      apiKeyId: "key-1",
+      apiKeyLabel: "mcp",
+      apiKeyPrefix: "sk_senqo_abc",
+      apiKeyExpiresAt: "2027-01-01T00:00:00.000Z",
+    });
   });
 });

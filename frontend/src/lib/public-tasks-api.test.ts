@@ -26,6 +26,21 @@ describe("getPublicTasksApiUrl", () => {
     expect(getPublicTasksApiUrl()).toBe("https://demo-app.senqo.app/api/tasks");
   });
 
+  // VITE_API_URL with a port (default local Docker stack) keeps the port so the MCP snippet points at http://localhost:8080.
+  it("preserves the port from VITE_API_URL", async () => {
+    vi.stubEnv("VITE_API_URL", "http://localhost:8080");
+    vi.stubGlobal("window", {
+      location: {
+        hostname: "localhost",
+        protocol: "http:",
+        origin: "http://localhost:8080",
+      },
+    });
+    const { getPublicApiBaseUrl, getPublicTasksApiUrl } = await loadPublicTasksApi();
+    expect(getPublicApiBaseUrl()).toBe("http://localhost:8080");
+    expect(getPublicTasksApiUrl()).toBe("http://localhost:8080/api/tasks");
+  });
+
   // VITE_API_URL unset → same-origin URL works for single-domain VPS deployments.
   it("returns same-origin API path when VITE_API_URL is unset", async () => {
     vi.stubEnv("VITE_API_URL", "");

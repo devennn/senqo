@@ -6,7 +6,7 @@ import { useWorkspace } from "@/context/workspace";
 const itemDefs = [
   { path: "/settings/profile", label: "Profile", icon: User },
   { path: "/settings/workspace", label: "Workspace", icon: Building2 },
-  { path: "/settings/api", label: "API", icon: KeyRound },
+  { path: "/settings/mcp", label: "MCP", icon: KeyRound },
   { path: "/settings/secrets", label: "Secrets", icon: Lock },
   { path: "/settings/team", label: "Team", icon: Users },
 ] as const;

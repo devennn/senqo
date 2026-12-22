@@ -49,7 +49,7 @@ export function ApiKeysManagerCard({
   }) {
     try {
       await onCreate(input);
-      toast.success("API key created");
+      toast.success("MCP key created");
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "api_key_create_failed";
@@ -60,7 +60,7 @@ export function ApiKeysManagerCard({
   async function handleDelete(apiKeyId: string) {
     try {
       await onDelete(apiKeyId);
-      toast.success("API key deleted");
+      toast.success("MCP key deleted");
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "api_key_delete_failed";
@@ -88,7 +88,7 @@ export function ApiKeysManagerCard({
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between gap-3">
-          <CardTitle>API keys</CardTitle>
+          <CardTitle>MCP keys</CardTitle>
           <Button
             type="button"
             onClick={() => {
@@ -96,7 +96,7 @@ export function ApiKeysManagerCard({
               if (showCreate) clearCreateResult();
             }}
           >
-            Create API key
+            Create MCP key
           </Button>
         </div>
       </CardHeader>
@@ -107,7 +107,7 @@ export function ApiKeysManagerCard({
               <div className="space-y-3">
                 <div className="rounded-md border border-primary/40 bg-secondary px-3 py-2">
                   <p className="text-sm font-medium text-secondary-foreground">
-                    API key created. Copy it now; it will not be shown again
+                    MCP key created. Copy it now; it will not be shown again
                     after you close this section.
                   </p>
                 </div>
@@ -135,7 +135,7 @@ export function ApiKeysManagerCard({
                     id="apiKeyLabelInline"
                     value={label}
                     onChange={(e) => setLabel(e.target.value)}
-                    placeholder="External Scheduler"
+                    placeholder="MCP client"
                     maxLength={80}
                     required
                   />
@@ -153,7 +153,7 @@ export function ApiKeysManagerCard({
                 </div>
                 <div className="flex items-end gap-2 md:col-span-1">
                   <Button type="submit" disabled={!canSubmit || creating}>
-                    {creating ? "Creating..." : "Create API key"}
+                    {creating ? "Creating..." : "Create MCP key"}
                   </Button>
                   <Button
                     type="button"
@@ -170,7 +170,7 @@ export function ApiKeysManagerCard({
         <div className="space-y-2">
           {items.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No API keys created yet.
+              No MCP keys created yet.
             </p>
           ) : (
             items.map((item) => (

@@ -85,12 +85,22 @@
 - One-time schedules — local datetime + timezone, converted to UTC
 - Targeting — one CRM contact, contactless batch, or via agent tools
 - Manual stop — cancel active tasks; pending pg-boss jobs cancelled
-- Public API — server-to-server `POST /api/tasks` with API key auth and host guard
+- Public API — server-to-server `POST /api/tasks` with key auth and host guard (kept for existing integrations; no longer documented in the UI — MCP is the only user-facing connection surface, with `/api/public/*` serving as its internal transport)
+
+## MCP server (AI clients)
+
+- Ships in-repo as `mcp/` — a stdio MCP server that talks to your instance's internal `/api/public/*` transport with a workspace MCP key (setup and usage in the app under **Settings → MCP**, and in `docs/mcp.md`)
+- In-app MCP guide — **Settings → MCP** page: the **MCP** tab (default) shows step-by-step setup, a copy-ready client config with the current server URL (embeds a just-created key), environment variables, tools table, example prompts, troubleshooting, and security notes; the **MCP keys** tab creates and revokes keys. Raw HTTP API docs are not shown
+- Login & workspace scope — workspace MCP keys (**Settings → MCP → MCP keys**). One key belongs to one workspace; use one MCP entry per workspace for multi-workspace hosts. The old `/settings/api` path redirects to `/settings/mcp`
+- Knowledge management — `knowledge_search`, `knowledge_get`, `knowledge_save` (create or update in place; facts, reply templates, handoff topics), `knowledge_delete` (requires explicit `confirm: true`; single-item groups are detached from agents on delete). Files/references are searchable/read-only; agent attach/detach stays a dashboard action
+- Read-only context — `agents_list`, `agents_get` (connections + attached knowledge items), `contacts_search` / `contact_get` (contact, lead status, conversations), `conversations_list`, `conversation_get`, `messages_get` (latest messages)
+- Connection check — `whoami` returns workspace name and key label/prefix/expiry; errors map to short guidance (invalid/expired key, forbidden host, unreachable server), with raw detail in stderr and in tool output when `SENQO_DEBUG=1`
+- Host guard + rate limits — same production host allowlist as `/api/tasks`; public endpoints limited to 120 requests/minute per IP and path
 
 ## Team & settings
 
 - Workspace profile — display name, timezone (IANA, defaults to UTC; drives the agent's current time and hours checks), storage usage breakdown, 10 GB default quota
-- API keys — create, list, delete workspace API keys with optional expiry
+- MCP keys — create, list, delete workspace keys with optional expiry under Settings → MCP → MCP keys (these authenticate the MCP server)
 - Workspace secrets — encrypted key/value pairs for custom tool `requiredEnv`
 - Team — workspace owners and admins add existing Senqo users to a workspace; unregistered emails are rejected with a clear error. Owners and admins change member roles between Member and Admin via the role picker; blocked targets (members acting, other admins, the owner) keep a greyed-out picker
 - Handoff phone registration — owners and admins (or the member themselves) register a personal WhatsApp number on Team per connected WhatsApp line, confirm with a dashboard OTP sent from that line only; the same personal number needs a separate registration for each line that should alert them

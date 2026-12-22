@@ -206,6 +206,7 @@ Sign in as **`demo@acme.local` / `acme-demo-2026`** (the script prints this too)
 | `frontend/` | Vite + React 19 SPA — talks to backend over HTTP (`frontend/src/lib/api.ts`) |
 | `backend/`  | Hono API, Drizzle ORM → PostgreSQL, JWT auth, S3 storage                     |
 | `whatsapp/` | Baileys session manager (REST in, webhooks → backend)                        |
+| `mcp/`      | MCP stdio server for AI clients — setup in the app (**Settings → MCP**) or [`docs/mcp.md`](docs/mcp.md) |
 | `database/` | Drizzle SQL migrations (`database/migrations/`) and ops scripts              |
 
 WhatsApp sessions persist under `whatsapp/sessions/` (host bind mount, gitignored). Service logs: `whatsapp/logs/whatsapp.log`.
@@ -213,7 +214,8 @@ WhatsApp sessions persist under `whatsapp/sessions/` (host bind mount, gitignore
 ### Useful commands
 
 ```bash
-npm run build              # backend + frontend production build
+npm run build              # backend + frontend + mcp production build
+npm run build:mcp          # compile the MCP server only (mcp/dist)
 npm run seed:demo          # create/reset the local demo workspace (see Demo data)
 
 docker compose logs -f backend
@@ -232,10 +234,11 @@ Three layers of tests — one per package. No database or browser required for i
 #### Integration tests (Vitest)
 
 ```bash
-npm test                   # all three packages in sequence
-npm run test:backend       # backend routes + pure-logic unit tests (221 tests)
-npm run test:frontend      # page components + hooks + pure-logic unit tests (125 tests)
-npm run test:whatsapp      # session manager + webhook delivery + JID logic (59 tests)
+npm test                   # all packages in sequence
+npm run test:backend       # backend routes + pure-logic unit tests
+npm run test:frontend      # page components + hooks + pure-logic unit tests
+npm run test:whatsapp      # session manager + webhook delivery + JID logic
+npm run test:mcp           # MCP config, HTTP client, and tool registration tests
 ```
 
 Watch mode (any package):
@@ -244,6 +247,7 @@ Watch mode (any package):
 cd backend && npm run test:watch
 cd frontend && npm run test:watch
 cd whatsapp && npm run test:watch
+cd mcp && npm run test:watch
 ```
 
 **What each layer tests:**
@@ -253,6 +257,7 @@ cd whatsapp && npm run test:watch
 | `backend/` | Repositories (vi.mock) | Hono routes, middleware, auth, validation |
 | `frontend/` | `@/lib/api` or hooks | Pages render correctly, call the right API |
 | `whatsapp/` | Baileys / fetch | Session lifecycle, webhook delivery, retry |
+| `mcp/` | `fetch` / in-memory MCP transport | Env config, HTTP client, tool registration and error guidance |
 
 Repository tests (under `backend/src/repositories/`) hit a **real Postgres** — start it first:
 
@@ -299,6 +304,7 @@ npx playwright show-report
 | Frontend | Vite, React 19, React Router, Tailwind 4, Base UI |
 | Backend  | Hono (Node), Drizzle ORM, PostgreSQL              |
 | WhatsApp | First-party Baileys v7 service                    |
+| MCP      | stdio server over the `/api/public/*` HTTP API    |
 | Auth     | JWT (access + refresh tokens)                     |
 | Files    | S3-compatible storage (R2, MinIO, AWS)            |
 | Jobs     | pg-boss, SMTP (nodemailer), OpenRouter            |

@@ -86,7 +86,8 @@ export default function App() {
                 <Route index element={<Navigate to="profile" replace />} />
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="workspace" element={<WorkspacePage />} />
-                <Route path="api" element={<ApiKeysPage />} />
+                <Route path="mcp" element={<ApiKeysPage />} />
+                <Route path="api" element={<Navigate to="mcp" replace />} />
                 <Route path="secrets" element={<SecretsPage />} />
                 <Route path="team" element={<TeamPage />} />
               </Route>

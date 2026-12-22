@@ -8,55 +8,52 @@ export type CreateTaskApiExampleInput = {
   fileUrl?: string;
 };
 
-function normalizeConfiguredApiHost(raw: string): string {
-  const trimmed = raw.trim().toLowerCase();
-  if (!trimmed) {
-    return "";
-  }
-
-  try {
-    if (trimmed.includes("://")) {
-      return new URL(trimmed).hostname;
-    }
-  } catch {
-    // Fall through to hostname-only parsing.
-  }
-
-  const withoutPort = trimmed.split(":")[0]?.trim() ?? "";
-  if (!withoutPort) {
-    return "";
-  }
-  return withoutPort.endsWith(".") ? withoutPort.slice(0, -1) : withoutPort;
-}
-
-function configuredPublicApiHost(): string | null {
-  const raw = (import.meta.env as Record<string, string | undefined>).VITE_API_URL?.trim();
-  if (!raw) {
-    return null;
-  }
-  const host = normalizeConfiguredApiHost(raw);
-  return host || null;
-}
-
-function publicApiProtocolForHost(host: string): "http:" | "https:" {
-  if (host === "localhost" || host.endsWith(".localhost")) {
+function protocolForHostname(hostname: string): "http:" | "https:" {
+  if (hostname === "localhost" || hostname.endsWith(".localhost")) {
     return "http:";
   }
   return "https:";
 }
 
-export function getPublicTasksApiUrl(): string {
-  const configuredHost = configuredPublicApiHost();
-  if (configuredHost) {
-    const protocol = publicApiProtocolForHost(configuredHost);
-    return `${protocol}//${configuredHost}/api/tasks`;
+/** Resolves VITE_API_URL to a scheme+host[+port] origin, preserving non-default ports. */
+function configuredPublicApiBaseUrl(): string | null {
+  const raw = (import.meta.env as Record<string, string | undefined>).VITE_API_URL?.trim();
+  if (!raw) {
+    return null;
+  }
+  const candidate = raw.includes("://")
+    ? raw
+    : `${protocolForHostname((raw.split("/")[0] ?? "").split(":")[0]?.trim().toLowerCase() ?? "")}//${raw}`;
+  try {
+    const url = new URL(candidate);
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      return null;
+    }
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Base URL of the Senqo server as seen from the browser (VITE_API_URL origin or
+ * the page's own origin). Includes the port when present.
+ */
+export function getPublicApiBaseUrl(): string {
+  const configured = configuredPublicApiBaseUrl();
+  if (configured) {
+    return configured;
   }
 
   if (typeof window === "undefined") {
-    return "https://localhost/api/tasks";
+    return "https://localhost";
   }
 
-  return `${window.location.origin}/api/tasks`;
+  return window.location.origin;
+}
+
+export function getPublicTasksApiUrl(): string {
+  return `${getPublicApiBaseUrl()}/api/tasks`;
 }
 
 function padTwo(value: number): string {

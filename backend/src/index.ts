@@ -13,6 +13,11 @@ import whatsappRoute from "./routes/whatsapp.js";
 import userRoute from "./routes/user.js";
 import realtimeRoute from "./routes/realtime.js";
 import publicTasksRoute from "./routes/public-tasks.js";
+import publicWhoamiRoute from "./routes/public-whoami.js";
+import publicKnowledgeRoute from "./routes/public-knowledge.js";
+import publicAgentsRoute from "./routes/public-agents.js";
+import publicContactsRoute from "./routes/public-contacts.js";
+import publicConversationsRoute from "./routes/public-conversations.js";
 import healthRoute from "./routes/health.js";
 import authRoute from "./routes/auth.js";
 import adminRoute from "./routes/admin.js";
@@ -109,6 +114,15 @@ app.route("/api/whatsapp", whatsappRoute);
 app.route("/api/user", userRoute);
 app.route("/api/realtime", realtimeRoute);
 app.route("/api/tasks", publicTasksRoute);
+app.use(
+  "/api/public/*",
+  rateLimit({ keyPrefix: "public-api", windowMs: 60 * 1000, limit: 120 }),
+);
+app.route("/api/public/whoami", publicWhoamiRoute);
+app.route("/api/public/knowledge", publicKnowledgeRoute);
+app.route("/api/public/agents", publicAgentsRoute);
+app.route("/api/public/contacts", publicContactsRoute);
+app.route("/api/public/conversations", publicConversationsRoute);
 app.route("/api/health", healthRoute);
 app.route("/api/auth", authRoute);
 app.route("/api/admin", adminRoute);

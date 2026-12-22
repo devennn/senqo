@@ -1,4 +1,4 @@
-import { eq, or, and, inArray, ilike, isNotNull, ne, sql, desc } from "drizzle-orm";
+import { eq, or, and, inArray, ilike, isNotNull, isNull, ne, sql, desc } from "drizzle-orm";
 import { db } from "../db/index.js";
 import {
   agentMessages,
@@ -489,5 +489,121 @@ export async function getContactIsTestForConversation(
       `[${scope}/getContactIsTestForConversation] Unexpected error: ${String(error)}`,
     );
     return false;
+  }
+}
+
+export type ContactDetailConversationSummary = {
+  id: string;
+  title: string;
+  status: string;
+  handling_mode: string;
+  updated_at: string;
+};
+
+export type ContactDetailForWorkspace = {
+  id: string;
+  first_name: string;
+  last_name: string;
+  phone: string;
+  is_test: boolean;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+  lead: {
+    status: string;
+    source: string;
+    created_at: string;
+    updated_at: string;
+  } | null;
+  conversations: ContactDetailConversationSummary[];
+};
+
+/**
+ * Contact lookup for the public API: contact fields, its lead row (when one
+ * exists) and its non-archived conversations so a caller can open the thread.
+ */
+export async function getContactDetailForWorkspace(
+  workspaceId: string,
+  contactId: string,
+): Promise<ContactDetailForWorkspace | null> {
+  try {
+    const [contactRows, leadRows, conversationRows] = await Promise.all([
+      db
+        .select({
+          id: contacts.id,
+          firstName: contacts.firstName,
+          lastName: contacts.lastName,
+          phone: contacts.phone,
+          isTest: sql<boolean>`contacts.is_test`,
+          metadata: contacts.metadata,
+          createdAt: contacts.createdAt,
+        })
+        .from(contacts)
+        .where(and(eq(contacts.workspaceId, workspaceId), eq(contacts.id, contactId)))
+        .limit(1),
+      db
+        .select({
+          status: leads.status,
+          source: leads.source,
+          createdAt: leads.createdAt,
+          updatedAt: leads.updatedAt,
+        })
+        .from(leads)
+        .where(and(eq(leads.workspaceId, workspaceId), eq(leads.contactId, contactId)))
+        .limit(1),
+      db
+        .select({
+          id: conversations.id,
+          title: conversations.title,
+          status: conversations.status,
+          handlingMode: conversations.handlingMode,
+          updatedAt: conversations.updatedAt,
+        })
+        .from(conversations)
+        .where(
+          and(
+            eq(conversations.workspaceId, workspaceId),
+            eq(conversations.contactId, contactId),
+            isNull(conversations.archivedAt),
+          ),
+        )
+        .orderBy(desc(conversations.updatedAt))
+        .limit(25),
+    ]);
+
+    const contact = contactRows[0];
+    if (!contact) {
+      console.error(`[${scope}/getContactDetailForWorkspace] Failed query: contact not found`);
+      return null;
+    }
+
+    const lead = leadRows[0];
+    console.info(`[${scope}/getContactDetailForWorkspace] Success: workspaceId=${workspaceId}`);
+    return {
+      id: contact.id,
+      first_name: contact.firstName,
+      last_name: contact.lastName,
+      phone: contact.phone,
+      is_test: contact.isTest === true,
+      metadata: (contact.metadata as Record<string, unknown> | null) ?? null,
+      created_at: contact.createdAt.toISOString(),
+      lead: lead
+        ? {
+            status: lead.status,
+            source: lead.source,
+            created_at: lead.createdAt.toISOString(),
+            updated_at: lead.updatedAt.toISOString(),
+          }
+        : null,
+      conversations: conversationRows.map((row) => ({
+        id: row.id,
+        title: row.title,
+        status: row.status,
+        handling_mode: row.handlingMode,
+        updated_at: row.updatedAt.toISOString(),
+      })),
+    };
+  } catch (error) {
+    console.error(`[${scope}/getContactDetailForWorkspace] Unexpected error: ${String(error)}`);
+    return null;
   }
 }

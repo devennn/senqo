@@ -28,5 +28,12 @@ export type ApiKeyPublicItem = {
 };
 
 export type VerifyApiKeyResult =
-  | { ok: true; workspaceId: string }
+  | {
+      ok: true;
+      workspaceId: string;
+      apiKeyId: string;
+      label: string;
+      keyPrefix: string;
+      expiresAt: string | null;
+    }
   | { ok: false; reason: "invalid_api_key" | "api_key_expired" };

@@ -117,7 +117,7 @@ export async function deleteApiKey(
 
 type ApiKeyVerificationRow = Pick<
   ApiKeyRecord,
-  "id" | "workspace_id" | "expires_at" | "revoked_at"
+  "id" | "workspace_id" | "label" | "key_prefix" | "expires_at" | "revoked_at"
 >;
 
 function validateApiKeyRow(row: ApiKeyVerificationRow): VerifyApiKeyResult {
@@ -132,7 +132,14 @@ function validateApiKeyRow(row: ApiKeyVerificationRow): VerifyApiKeyResult {
   console.info(
     `[${scope}/verifyApiKeyHash] Success: userId=${String(row.workspace_id)} apiKeyId=${String(row.id)}`,
   );
-  return { ok: true, workspaceId: String(row.workspace_id) };
+  return {
+    ok: true,
+    workspaceId: String(row.workspace_id),
+    apiKeyId: String(row.id),
+    label: String(row.label),
+    keyPrefix: String(row.key_prefix),
+    expiresAt: row.expires_at ? String(row.expires_at) : null,
+  };
 }
 
 async function upgradeApiKeyHash(apiKeyId: string, rawApiKey: string): Promise<void> {
@@ -159,6 +166,8 @@ async function verifyApiKeyHashOnce(
       .select({
         id: workspaceApiKeys.id,
         workspaceId: workspaceApiKeys.workspaceId,
+        label: workspaceApiKeys.label,
+        keyPrefix: workspaceApiKeys.keyPrefix,
         expiresAt: workspaceApiKeys.expiresAt,
         revokedAt: workspaceApiKeys.revokedAt,
       })
@@ -173,6 +182,8 @@ async function verifyApiKeyHashOnce(
     const data: ApiKeyVerificationRow = {
       id: rows[0].id,
       workspace_id: rows[0].workspaceId,
+      label: rows[0].label,
+      key_prefix: rows[0].keyPrefix,
       expires_at: rows[0].expiresAt ? String(rows[0].expiresAt) : null,
       revoked_at: rows[0].revokedAt ? String(rows[0].revokedAt) : null,
     };
