@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useApiKeys } from "@/hooks/useApiKeys";
 import { ApiKeysManagerCard } from "@/pages/settings/components/api-keys-manager-card";
+import { McpAgentInstallCard } from "@/pages/settings/components/mcp-agent-install-card";
 import { McpSetupCard } from "@/pages/settings/components/mcp-setup-card";
 import { McpUsageCard } from "@/pages/settings/components/mcp-usage-card";
 import { SettingsPageLoader } from "@/pages/settings/components/settings-page-loader";
@@ -81,6 +82,7 @@ export default function ApiKeysPage() {
       <div className="mt-6">
         {activeTab === "mcp" ? (
           <div className="space-y-4">
+            <McpAgentInstallCard apiKey={createResult?.apiKey ?? null} />
             <McpSetupCard apiKey={createResult?.apiKey ?? null} />
             <McpUsageCard />
           </div>

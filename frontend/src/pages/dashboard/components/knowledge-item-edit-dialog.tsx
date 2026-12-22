@@ -18,7 +18,7 @@ import {
   KNOWLEDGE_ITEM_TYPE_LABELS,
   type KnowledgeItem,
 } from "@/lib/knowledge-items";
-import { formatKnowledgeUpdatedAt, formatKnowledgeUpdatedAtTitle, isKnowledgeStale } from "@/lib/knowledge-updated-at";
+import { formatKnowledgeUpdatedAt, formatKnowledgeUpdatedAtTitle } from "@/lib/knowledge-updated-at";
 import type { KnowledgeActionResult } from "@/hooks/useKnowledgeItems";
 import { AddKnowledgeToEvalButton } from "@/pages/dashboard/evals/components/add-knowledge-to-eval-button";
 import { AgentHandoffAttachDialog } from "@/pages/dashboard/components/agent-handoff-attach-dialog";
@@ -146,10 +146,10 @@ export function KnowledgeItemEditDialog({ item, agents, onClose, onSave, onDelet
                 </InlineHelpHint>
               </DialogTitle>
               <DialogDescription>
-                {formatKnowledgeUpdatedAt(item.updatedAt)} ·{" "}
                 <span title={formatKnowledgeUpdatedAtTitle(item.updatedAt) || undefined}>
-                  {isKnowledgeStale(item.updatedAt) ? "May be outdated · " : ""}
-                </span>
+                  {formatKnowledgeUpdatedAt(item.updatedAt)}
+                </span>{" "}
+                ·{" "}
                 {item.usedByNames.length === 0
                   ? "Not attached to any agent"
                   : `Used by ${item.usedByNames.join(", ")}`}

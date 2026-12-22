@@ -206,7 +206,7 @@ Sign in as **`demo@acme.local` / `acme-demo-2026`** (the script prints this too)
 | `frontend/` | Vite + React 19 SPA — talks to backend over HTTP (`frontend/src/lib/api.ts`) |
 | `backend/`  | Hono API, Drizzle ORM → PostgreSQL, JWT auth, S3 storage                     |
 | `whatsapp/` | Baileys session manager (REST in, webhooks → backend)                        |
-| `mcp/`      | MCP stdio server for AI clients — setup in the app (**Settings → MCP**) or [`docs/mcp.md`](docs/mcp.md) |
+| `mcp/`      | MCP stdio server for AI clients — copy-paste agent install or manual setup in the app (**Settings → MCP**) or [`docs/mcp.md`](docs/mcp.md) |
 | `database/` | Drizzle SQL migrations (`database/migrations/`) and ops scripts              |
 
 WhatsApp sessions persist under `whatsapp/sessions/` (host bind mount, gitignored). Service logs: `whatsapp/logs/whatsapp.log`.

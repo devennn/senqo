@@ -5,7 +5,7 @@ import {
   type KnowledgeItem,
   type KnowledgeItemType,
 } from "@/lib/knowledge-items";
-import { formatKnowledgeUpdatedAt, isKnowledgeStale } from "@/lib/knowledge-updated-at";
+import { formatKnowledgeUpdatedAt } from "@/lib/knowledge-updated-at";
 import { cn } from "@/lib/utils";
 
 const TYPE_ICONS: Record<KnowledgeItemType, LucideIcon> = {
@@ -33,14 +33,14 @@ function TypeIconSquare({ type }: { type: KnowledgeItemType }) {
   );
 }
 
-function itemMeta(item: KnowledgeItem): { updated: string; stale: boolean; usedBy: string } {
+function itemMeta(item: KnowledgeItem): { updated: string; usedBy: string } {
   const usedBy =
     item.usedByNames.length === 0
       ? "Not attached to any agent"
       : item.usedByNames.length <= 2
         ? `Used by ${item.usedByNames.join(", ")}`
         : `Used by ${item.usedByNames.length} agents`;
-  return { updated: formatKnowledgeUpdatedAt(item.updatedAt), stale: isKnowledgeStale(item.updatedAt), usedBy };
+  return { updated: formatKnowledgeUpdatedAt(item.updatedAt), usedBy };
 }
 
 type GridProps = {
@@ -67,10 +67,7 @@ export function KnowledgeItemsGrid({ items, onOpen }: GridProps) {
               </div>
               <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{item.snippet}</p>
               <div className="mt-auto border-t border-border/50 pt-2 text-xs text-muted-foreground">
-                <p className="truncate">
-                  {meta.updated}
-                  {meta.stale ? <span className="text-amber-700 dark:text-amber-400"> · May be outdated</span> : null}
-                </p>
+                <p className="truncate">{meta.updated}</p>
                 <p className="mt-0.5 truncate">{meta.usedBy}</p>
               </div>
             </button>

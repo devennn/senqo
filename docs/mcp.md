@@ -4,7 +4,7 @@ Senqo ships with a **Model Context Protocol (MCP)** server so an AI client — C
 
 The MCP server runs as a small local process on **stdio** and talks to your Senqo instance over HTTP using a workspace MCP key. It never connects to the database directly. MCP is the only user-facing integration surface — the HTTP endpoints the MCP server uses are internal transport.
 
-> **In the app:** open **Settings → MCP** for the setup steps, a copy-ready client config snippet, the tools table, examples, and troubleshooting. This file is the full reference.
+> **In the app:** open **Settings → MCP** for copy-paste agent install instructions (works with Claude Code, Codex, Cursor, OpenCode, Grok Build, and other local MCP-capable clients), manual setup steps (including Claude Desktop), a copy-ready client config snippet, the tools table, examples, and troubleshooting. This file is the full reference.
 
 - **Read/write:** knowledge items (facts, reply templates, handoff topics) can be searched, created, updated, and deleted.
 - **Read-only:** agents and their attached knowledge, contacts/leads, conversations and messages. File/reference knowledge items are searchable and readable but cannot be uploaded or edited through MCP yet.
@@ -71,6 +71,46 @@ It prints a startup line to **stderr** (`[senqo] MCP server v0.1.0 running on st
 
 ## 3. Connect your AI client
 
+### Install with an AI agent (copy-paste)
+
+Instead of editing client configs by hand, copy the instructions from **Settings → MCP** and paste them into your AI agent (Claude Code, OpenCode, Cursor, or any other MCP-capable agent with access to this machine). The prompt embeds your server URL and, when just created, your MCP key. The agent detects which client it is running in, builds the server, adds a `senqo` server using that client's native MCP config or CLI, verifies the connection with `whoami`, and reports what it changed. If you use Claude Desktop or prefer hand-edited configs, use the manual setup below.
+
+The in-app prompt follows this template — replace the URL, key, and checkout path if you copy it from here:
+
+```text
+Install the Senqo MCP server in the AI client you are running in.
+
+Values:
+- Senqo server URL: http://localhost:8080
+- MCP key: sk_senqo_your_key
+- Senqo repository checkout: /absolute/path/to/senqo-wa — if you are already running inside the Senqo repository, use that checkout path instead; otherwise locate the checkout on this machine (the directory containing mcp/package.json) or ask me for its path. Do not use this placeholder literally.
+- Requires Node.js 22.12 or newer
+
+Steps:
+1. Confirm the Senqo checkout path and that Node.js 22.12 or newer is available. If Node is installed via a version manager (nvm, fnm, volta, asdf), resolve the absolute `node` binary path and use it as the command below.
+2. Build the MCP server if needed:
+   cd /absolute/path/to/senqo-wa/mcp && npm install && npm run build
+3. Detect which AI client or platform you are running in (for example Claude Code, Cursor, OpenCode, Codex, Grok Build, Devin Desktop, or another MCP-capable local client).
+4. Add a server named "senqo" using that client's native MCP configuration or CLI (for example `claude mcp add`, `codex mcp add`, `opencode mcp add`, `grok mcp add`, or the client's config file). Preserve any existing servers and settings. Use this server definition, replacing the checkout path with the real path and adapting it to the client's schema if needed (for example OpenCode V2 uses `mcp.servers.senqo` with `type: "local"`, `command` as an array, and `environment`; Codex and Grok Build use `[mcp_servers.senqo]` in config.toml):
+{
+  "command": "node",
+  "args": ["/absolute/path/to/senqo-wa/mcp/dist/index.js"],
+  "env": {
+    "SENQO_BASE_URL": "http://localhost:8080",
+    "SENQO_API_KEY": "sk_senqo_your_key"
+  }
+}
+   Prefer a user/global or local scope so the API key is not committed to the repository. For GUI clients that may not inherit your shell PATH, use the absolute path to `node`.
+5. Verify the connection after reloading/reconnecting if needed: confirm the client lists "senqo" as connected and call the `whoami` tool. Expected result: the workspace name and key label/prefix.
+6. Report the config file or command you changed and how to restart or reload the client.
+
+The Senqo MCP server is a local stdio process and must run on the same machine as your AI client. Web/cloud clients (for example Grok bot on grok.com, claude.ai, ChatGPT web, or Cursor Cloud Agents) cannot install or use a local stdio server: if you are running in one of those, or cannot identify this client or its MCP configuration, or cannot edit config files or run commands from it, do not guess: say so and give me the exact config snippet and manual steps for a local MCP client on my machine instead. Do not print the full API key in your reply.
+```
+
+If no key was embedded yet, the in-app prompt leaves `sk_senqo_YOUR_KEY` as a placeholder and tells the agent to ask for the real key before writing config.
+
+### Manual setup
+
 Add an entry to your MCP client's server configuration. Use the absolute path to your checkout's `mcp/dist/index.js`:
 
 ```json
@@ -95,6 +135,8 @@ Typical config locations:
 - **Claude Desktop:** `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows).
 - **Cursor:** `.cursor/mcp.json` in the project or `~/.cursor/mcp.json` globally.
 - **Claude Code:** project `.mcp.json` or `claude mcp add`.
+- **OpenCode:** `opencode mcp add`, or the `mcp.servers` entry in `opencode.json` (project) / `~/.config/opencode/opencode.json` (global) — use `"type": "local"`, `"command": ["node", "/absolute/path/to/senqo-wa/mcp/dist/index.js"]`, and `"environment": { "SENQO_BASE_URL": "…", "SENQO_API_KEY": "…" }`. Older OpenCode versions may use top-level `mcp.<name>` instead of `mcp.servers.<name>`.
+- **Other MCP clients:** use the same command, args, and env values in that client's native MCP config, or paste the copy-paste agent instructions above.
 
 ### Environment variables
 

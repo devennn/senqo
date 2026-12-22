@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { buildMcpClientConfig, MCP_ENV_VARS, MCP_TOOLS } from "./mcp-docs.js";
+import {
+  buildMcpAgentInstallPrompt,
+  buildMcpClientConfig,
+  MCP_ENV_VARS,
+  MCP_TOOLS,
+} from "./mcp-docs.js";
 
 describe("buildMcpClientConfig", () => {
   // Without a key the snippet carries the placeholder key and base URL, so users can copy it and fill in their own key.
@@ -24,6 +29,46 @@ describe("buildMcpClientConfig", () => {
       SENQO_BASE_URL: "http://localhost:3001",
       SENQO_API_KEY: "sk_senqo_abc",
     });
+  });
+});
+
+describe("buildMcpAgentInstallPrompt", () => {
+  // A provided key and base URL are embedded (trimmed and normalized) so the pasted instructions are ready to use without edits.
+  it("embeds the server URL and API key in the agent instructions", () => {
+    const prompt = buildMcpAgentInstallPrompt({
+      baseUrl: "https://wa.acme.com///",
+      apiKey: " sk_senqo_abc ",
+    });
+    expect(prompt).toContain("- Senqo server URL: https://wa.acme.com");
+    expect(prompt).toContain("- MCP key: sk_senqo_abc");
+    expect(prompt).toContain('"SENQO_BASE_URL": "https://wa.acme.com"');
+    expect(prompt).toContain('"SENQO_API_KEY": "sk_senqo_abc"');
+    expect(prompt).not.toContain("sk_senqo_YOUR_KEY");
+  });
+
+  // Without a key the prompt uses a placeholder and tells the agent to ask the user for the real key before writing config.
+  it("uses a placeholder key and asks for the real key when none is provided", () => {
+    const prompt = buildMcpAgentInstallPrompt({ baseUrl: "https://wa.acme.com", apiKey: null });
+    expect(prompt).toContain("- MCP key: sk_senqo_YOUR_KEY");
+    expect(prompt).toContain(
+      "Ask me for the real key from Settings → MCP → MCP keys before writing any configuration.",
+    );
+  });
+
+  // The prompt instructs the agent to resolve the checkout path and Node binary, build the server, detect its own client, verify via whoami, and fall back to manual steps when unsure or in a web/cloud client.
+  it("covers checkout resolution, build, client detection, verification, and fallback for local MCP clients", () => {
+    const prompt = buildMcpAgentInstallPrompt({ baseUrl: "https://wa.acme.com", apiKey: "sk_senqo_abc" });
+    expect(prompt).toContain("Do not use this placeholder literally.");
+    expect(prompt).toContain("resolve the absolute `node` binary path");
+    expect(prompt).toContain("npm install && npm run build");
+    for (const client of ["Claude Code", "Cursor", "OpenCode", "Codex", "Grok Build", "Devin Desktop"]) {
+      expect(prompt).toContain(client);
+    }
+    expect(prompt).toContain("call the `whoami` tool");
+    expect(prompt).toContain("Web/cloud clients");
+    expect(prompt).toContain(
+      "cannot identify this client or its MCP configuration, or cannot edit config files or run commands from it, do not guess",
+    );
   });
 });
 

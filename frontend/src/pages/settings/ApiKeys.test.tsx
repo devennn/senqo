@@ -19,6 +19,12 @@ vi.mock("@/context/workspace", () => ({
   }),
 }));
 
+vi.mock("@/pages/settings/components/mcp-agent-install-card", () => ({
+  McpAgentInstallCard: ({ apiKey }: { apiKey?: string | null }) => (
+    <div data-testid="mcp-agent-install-card">{apiKey ?? "no-key"}</div>
+  ),
+}));
+
 vi.mock("@/pages/settings/components/mcp-setup-card", () => ({
   McpSetupCard: ({ apiKey }: { apiKey?: string | null }) => (
     <div data-testid="mcp-setup-card">{apiKey ?? "no-key"}</div>
@@ -81,13 +87,14 @@ describe("MCP settings page", () => {
     expect(screen.queryByRole("tab", { name: "How to use API" })).not.toBeInTheDocument();
   });
 
-  // MCP is the default tab — users land on setup and usage without clicking anything.
-  it("shows setup and usage cards on the default MCP tab", () => {
+  // MCP is the default tab — users land on agent install, manual setup, and usage without clicking anything.
+  it("shows agent install, setup, and usage cards on the default MCP tab", () => {
     renderPage();
     expect(screen.getByRole("tab", { name: "MCP" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
+    expect(screen.getByTestId("mcp-agent-install-card")).toBeInTheDocument();
     expect(screen.getByTestId("mcp-setup-card")).toBeInTheDocument();
     expect(screen.getByTestId("mcp-usage-card")).toBeInTheDocument();
     expect(screen.queryByTestId("manager-card")).not.toBeInTheDocument();
@@ -116,6 +123,17 @@ describe("MCP settings page", () => {
     );
     renderPage();
     expect(screen.getByTestId("mcp-setup-card")).toHaveTextContent("sk_senqo_fresh");
+  });
+
+  // A freshly created MCP key is also passed to the agent install card so its copy-paste prompt embeds it.
+  it("passes a newly created key to the MCP agent install card", () => {
+    mockUseApiKeys.mockReturnValue(
+      defaultHookState({
+        createResult: { apiKey: "sk_senqo_fresh", label: "mcp", expiresAt: null },
+      }),
+    );
+    renderPage();
+    expect(screen.getByTestId("mcp-agent-install-card")).toHaveTextContent("sk_senqo_fresh");
   });
 
   // Loader shows while keys are being fetched.

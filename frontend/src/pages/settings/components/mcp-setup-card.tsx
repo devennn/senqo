@@ -35,9 +35,9 @@ export function McpSetupCard({ apiKey }: Props) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>MCP server</CardTitle>
+        <CardTitle>Manual setup</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Connect Claude Desktop, Cursor, Claude Code, or another MCP client to this workspace.
+          Connect Claude Desktop, Cursor, Claude Code, or another MCP client by editing its config.
         </p>
       </CardHeader>
       <CardContent className="space-y-5 text-sm text-muted-foreground">

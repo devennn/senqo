@@ -1,17 +1,8 @@
 import { differenceInCalendarDays, format, isToday, isYesterday } from "date-fns";
 
-/** Groups older than this many days show an “may be outdated” hint. */
-export const KNOWLEDGE_STALE_AFTER_DAYS = 90;
-
 export function parseKnowledgeUpdatedAt(iso: string): Date | null {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? null : d;
-}
-
-export function isKnowledgeStale(iso: string, now = new Date()): boolean {
-  const d = parseKnowledgeUpdatedAt(iso);
-  if (!d) return false;
-  return differenceInCalendarDays(now, d) >= KNOWLEDGE_STALE_AFTER_DAYS;
 }
 
 /** Short label for list rows; full date available via `formatKnowledgeUpdatedAtTitle`. */

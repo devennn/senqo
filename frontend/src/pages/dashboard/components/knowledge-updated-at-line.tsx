@@ -1,8 +1,4 @@
-import {
-  formatKnowledgeUpdatedAt,
-  formatKnowledgeUpdatedAtTitle,
-  isKnowledgeStale,
-} from "@/lib/knowledge-updated-at";
+import { formatKnowledgeUpdatedAt, formatKnowledgeUpdatedAtTitle } from "@/lib/knowledge-updated-at";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -27,7 +23,6 @@ export function KnowledgeUpdatedAtLine({
 }: Props) {
   const entryLabel = entryCount === 1 ? entryLabelSingular : entryLabelPlural;
   const updatedLabel = updatedAt ? formatKnowledgeUpdatedAt(updatedAt) : null;
-  const stale = updatedAt ? isKnowledgeStale(updatedAt) : false;
   const usedBy =
     usedByNames === undefined
       ? null
@@ -46,9 +41,6 @@ export function KnowledgeUpdatedAtLine({
         <span className="min-w-0 truncate" title={formatKnowledgeUpdatedAtTitle(updatedAt!) || undefined}>
           <span aria-hidden>· </span>
           {updatedLabel}
-          {stale ? (
-            <span className="text-amber-700 dark:text-amber-400"> · May be outdated</span>
-          ) : null}
         </span>
       ) : null}
       {usedBy ? (
