@@ -55,8 +55,9 @@ next-env.d.ts
 # Local security-study artifact (contains exploitation details) — never commit.
 senqo-security-report.zip
 
-# Local OpenCode project config (may contain personal preferences)
-# opencode.jsonc
+# Local OpenCode project config (may contain personal preferences and MCP keys)
+/opencode.json
+/.opencode/
 
 # Local secrets
 .secrets/
